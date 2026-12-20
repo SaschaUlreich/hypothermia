@@ -84,17 +84,18 @@ kbd{color:var(--text)}
 #tip b{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font-weight:500;font-size:10px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)) drop-shadow(0 0 6px rgba(0,0,0,.7));animation:tipFloat 1.8s ease-in-out infinite}
 #tip svg{display:block;width:10px;height:10px;overflow:visible}
 @keyframes tipFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-#menu{position:absolute;inset:0;z-index:6;background:#0b0f14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow:auto}
-#menu[hidden]{display:none}
-#menu h1{margin:0 0 14px;font:600 22px/1 var(--mono);letter-spacing:.34em;text-indent:.34em;color:var(--text)}
-#menu .col{display:flex;flex-direction:column;gap:8px;width:min(260px,100%)}
-#menu .col[hidden]{display:none}
-#menu button,#menu input{font:500 14px/1 var(--mono);height:44px;padding:0 14px;border:1px solid var(--line);background:rgba(10,14,19,.55);color:var(--text);text-align:center;width:100%}
-#menu button:focus-visible,#menu input:focus-visible{outline:1px solid #f6f9fb;outline-offset:2px}
-#menu button:disabled{color:var(--dim)}
-#menu p{margin:0;font:500 12px/1.4 var(--mono);color:var(--dim);text-align:center;min-height:17px}
-#menu ul{list-style:none;margin:0;padding:0;font:500 13px/1.7 var(--mono);color:var(--text);text-align:center}
-#menu #mCode{font-size:20px;letter-spacing:.3em;text-indent:.3em;color:var(--text)}
+.ov{position:absolute;inset:0;z-index:6;background:#0b0f14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow:auto}
+.ov[hidden]{display:none}
+.ov h1{margin:0 0 14px;font:600 22px/1 var(--mono);letter-spacing:.34em;text-indent:.34em;color:var(--text)}
+.ov .col{display:flex;flex-direction:column;gap:8px;width:min(260px,100%)}
+.ov .col[hidden]{display:none}
+.ov button,.ov input{font:500 14px/1 var(--mono);height:44px;padding:0 14px;border:1px solid var(--line);background:rgba(10,14,19,.55);color:var(--text);text-align:center;width:100%}
+.ov button:focus-visible,.ov input:focus-visible{outline:1px solid #f6f9fb;outline-offset:2px}
+.ov button:disabled{color:var(--dim)}
+.ov p{margin:0;font:500 12px/1.4 var(--mono);color:var(--dim);text-align:center;min-height:17px}
+.ov ul{list-style:none;margin:0;padding:0;font:500 13px/1.7 var(--mono);color:var(--text);text-align:center}
+.ov #mCode{font-size:20px;letter-spacing:.3em;text-indent:.3em;color:var(--text)}
+#pause{background:rgba(11,15,20,.84)}
 #touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:0 12px 12px;pointer-events:none;z-index:3}
 #touch.on{display:flex}
 #touch div{display:flex;gap:8px;pointer-events:auto}
@@ -106,7 +107,7 @@ kbd{color:var(--text)}
   <header>
     <span class="name">HYPOTHERMIA</span><span class="sub">MVP</span>
     <span id="pad">Controller: nicht verbunden</span>
-    <button id="edBtn" type="button">Editor</button>
+    <button id="edBtn" type="button">Menu</button>
   </header>
   <div id="stage">
     <canvas id="cv" width="384" height="216" tabindex="0" aria-label="Spielszene"></canvas>
@@ -117,10 +118,14 @@ kbd{color:var(--text)}
     <div id="sta" aria-label="Ausdauer"><b></b></div>
     <div id="temp" aria-label="Temperatur: links eiskalt, rechts sehr warm"><span class="c"></span><span class="w"></span><b></b></div>
     <div id="tip"></div>
-    <div id="menu">
+    <div id="menu" class="ov">
       <h1>HYPOTHERMIA</h1>
       <div class="col" id="mMain"><button type="button" id="mSolo">Singleplayer</button><button type="button" id="mHost">Host game</button><button type="button" id="mJoin">Join game</button><button type="button" id="mEd">Editor</button></div>
       <div class="col" id="mLobby" hidden><p id="mCode"></p><input id="mName" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"><input id="mCodeIn" maxlength="6" placeholder="Code" aria-label="Lobby code" autocomplete="off"><button type="button" id="mGo">Start</button><ul id="mPeers"></ul><p id="mMsg"></p><button type="button" id="mBack">Back</button></div>
+    </div>
+    <div id="pause" class="ov" hidden>
+      <h1>PAUSED</h1>
+      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
     <div id="touch">
       <div><button type="button" data-t="l">◀</button><button type="button" data-t="r">▶</button></div>
@@ -129,8 +134,8 @@ kbd{color:var(--text)}
     <aside id="panel" aria-label="Editor"></aside>
   </div>
   <footer>
-    <span>Tastatur: <kbd>A</kbd>/<kbd>D</kbd> laufen · <kbd>Leertaste</kbd> springen · <kbd>J</kbd> oder Klick schlagen · <kbd>Shift</kbd> halten laufen · <kbd>K</kbd> rollen · <kbd>F</kbd> Aktion · am Fahrzeug <kbd>Y</kbd>/<kbd>C</kbd> Fahrstufe zurück/vor · <kbd>I</kbd> Rucksack · <kbd>V</kbd> Fahrzeug Richtung · <kbd>1</kbd>–<kbd>5</kbd> Slot wählen · <kbd>Q</kbd> oder <kbd>J</kbd> Fackel an/aus · <kbd>F</kbd> halten: Fackel abstellen oder aufheben · <kbd>F</kbd> halten am Fahrzeug: Ofen · <kbd>S</kbd> durch den Boden fallen · <kbd>E</kbd> Editor</span>
-    <span>Controller: Stick laufen · <kbd>A</kbd> springen · <kbd>X</kbd> schlagen · <kbd>B</kbd> halten oder <kbd>L3</kbd> drücken laufen · <kbd>RT</kbd> rollen · <kbd>△</kbd>/<kbd>Y</kbd> Aktion · <kbd>Steuerkreuz</kbd> links/rechts Slot wechseln · am Fahrzeug <kbd>L1</kbd>/<kbd>R1</kbd> Fahrstufe zurück/vor · mit Fackel in der Hand <kbd>X</kbd>/<kbd>□</kbd> Fackel an/aus · <kbd>△</kbd> halten: Fackel abstellen oder aufheben · <kbd>△</kbd> halten am Fahrzeug: Ofen · <kbd>Stick unten</kbd> fallen · <kbd>Select</kbd> Rucksack · <kbd>Start</kbd> Editor</span>
+    <span>Tastatur: <kbd>A</kbd>/<kbd>D</kbd> laufen · <kbd>Leertaste</kbd> springen · <kbd>J</kbd> oder Klick schlagen · <kbd>Shift</kbd> halten laufen · <kbd>K</kbd> rollen · <kbd>F</kbd> Aktion · am Fahrzeug <kbd>Y</kbd>/<kbd>C</kbd> Fahrstufe zurück/vor · <kbd>I</kbd> Rucksack · <kbd>V</kbd> Fahrzeug Richtung · <kbd>1</kbd>–<kbd>5</kbd> Slot wählen · <kbd>Q</kbd> oder <kbd>J</kbd> Fackel an/aus · <kbd>F</kbd> halten: Fackel abstellen oder aufheben · <kbd>F</kbd> halten am Fahrzeug: Ofen · <kbd>S</kbd> durch den Boden fallen · <kbd>Esc</kbd> Pause · <kbd>E</kbd> Regler im Editor</span>
+    <span>Controller: Stick laufen · <kbd>A</kbd> springen · <kbd>X</kbd> schlagen · <kbd>B</kbd> halten oder <kbd>L3</kbd> drücken laufen · <kbd>RT</kbd> rollen · <kbd>△</kbd>/<kbd>Y</kbd> Aktion · <kbd>Steuerkreuz</kbd> links/rechts Slot wechseln · am Fahrzeug <kbd>L1</kbd>/<kbd>R1</kbd> Fahrstufe zurück/vor · mit Fackel in der Hand <kbd>X</kbd>/<kbd>□</kbd> Fackel an/aus · <kbd>△</kbd> halten: Fackel abstellen oder aufheben · <kbd>△</kbd> halten am Fahrzeug: Ofen · <kbd>Stick unten</kbd> fallen · <kbd>Touchpad</kbd>/<kbd>Select</kbd> Rucksack · <kbd>Start</kbd> Pause</span>
     <span>Aktion: Gegner erzeugen, Fackel nehmen, Haus betreten, Licht schalten. Rechts steht die Höhle.</span>
   </footer>
 </div>
@@ -146,8 +151,8 @@ const LC=mk(),lx=LC.getContext('2d'),VC=mk(),vx2=VC.getContext('2d');
 // ---------- Regler (Editor) ----------
 const DEFS=[
  ['Bewegung'],
- ['walkSpeed','Gehtempo',10,120,1,36],
- ['runSpeed','Lauftempo',40,200,1,70],
+ ['walkSpeed','Gehtempo',10,120,1,46],
+ ['runSpeed','Lauftempo',40,200,1,92],
  ['staTime','Ausdauer: Laufdauer (s)',1,30,.5,6],
  ['staRoll','Ausdauer: Kosten einer Rolle',0,1,.01,.22],
  ['staAtk','Ausdauer: Kosten eines Schlags',0,.5,.01,.06],
@@ -215,6 +220,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
+if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -265,8 +271,10 @@ function syncPanel(){
   const ev=document.getElementById('edge');if(ev){const v='blur('+T.rimBlur+'px)';ev.style.backdropFilter=v;ev.style.webkitBackdropFilter=v;}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(T));}catch(e){}}
-function toggleEditor(){if(inMenu)return;if(MODE!=='editor'){toMenu();return;}panel.classList.toggle('open');fit();}
-document.getElementById('edBtn').onclick=toggleEditor;
+let paused=false;
+function setPause(v){if(inMenu)v=false;paused=v;document.getElementById('pause').hidden=!v;if(v)document.getElementById('pResume').focus();else cv.focus();}
+function toggleEditor(){if(inMenu||MODE!=='editor')return;panel.classList.toggle('open');fit();}
+document.getElementById('edBtn').onclick=()=>{if(inMenu)return;if(MODE==='editor')toggleEditor();else setPause(!paused);};
 
 // ---------- Eingabe ----------
 const keys=new Set();
@@ -279,6 +287,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(c))e.preventDefault();
   if(e.repeat)return;
   if(inMenu)return;
+  if(paused){if(c==='Escape'||c==='KeyP')setPause(false);return;}
   keys.add(c);mode='kb';
   if(vopen){const nx=c==='KeyA'||c==='ArrowLeft'?-1:c==='KeyD'||c==='ArrowRight'?1:0,ny=c==='KeyW'||c==='ArrowUp'?-1:c==='KeyS'||c==='ArrowDown'?1:0;if(nx||ny){I.navX=nx;I.navY=ny;return;}}
   if(c==='KeyF')I.actP=true;
@@ -291,7 +300,7 @@ addEventListener('keydown',e=>{
   if(c==='KeyE')toggleEditor();
   if(c==='KeyR'&&MODE==='editor')resetScene();
   if(c==='KeyV')vehRev();
-  if(c==='KeyM')toMenu();
+  if((c==='Escape'&&!vopen)||c==='KeyP'){setPause(true);return;}
   if(c==='Escape'||(vopen&&c==='KeyK'))I.backP=true;
   if(c==='KeyI'||c==='Tab'){e.preventDefault();I.bagP=true;}
   if(c==='KeyZ'||c==='KeyY')I.gearP=-1;
@@ -328,7 +337,7 @@ function pollInput(){
   jh=keys.has('Space')||keys.has('KeyW')||keys.has('ArrowUp')||touch.jump;
   let gp=null;
   try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g&&g.connected){gp=g;break;}}catch(e){}
-  if(gp&&inMenu){menuPad(gp,i=>!!padPrev[i]);padPrev=gp.buttons.map(q=>q.pressed);}
+  if(gp&&(inMenu||paused)){menuPad(gp,i=>!!padPrev[i]);padPrev=gp.buttons.map(q=>q.pressed);}
   else if(gp){
     const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed), was=i=>!!padPrev[i];
     const ax=gp.axes[0]||0;
@@ -344,8 +353,8 @@ function pollInput(){
     if(b(10)&&!was(10))pollInput.spr=!pollInput.spr;
     if(Math.abs(ax)<=.3)pollInput.spr=false;
     if(pollInput.spr)rn=true;
-    if(b(9)&&!was(9))toggleEditor();
-    if(b(8)&&!was(8))I.bagP=true;
+    if(b(9)&&!was(9))setPause(true);
+    if((b(8)&&!was(8))||(b(17)&&!was(17)))I.bagP=true;
     if(b(3)&&!was(3))I.actP=true;
     if(b(3))ah=true;
     {const dn=b(13)||(gp.axes[1]||0)>.6;if(dn&&!pollInput.dn)I.downP=true;pollInput.dn=dn;}
@@ -455,7 +464,7 @@ function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
 }
 function startMode(mode,seed){genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;
   document.getElementById('menu').hidden=true;panel.classList.toggle('open',mode==='editor'&&innerWidth>980);fit();cv.focus();}
-function toMenu(){inMenu=true;netClose();panel.classList.remove('open');menuShow('main');document.getElementById('menu').hidden=false;fit();}
+function toMenu(){setPause(false);inMenu=true;netClose();panel.classList.remove('open');menuShow('main');document.getElementById('menu').hidden=false;fit();}
 function hitTree(t,d,remote){if(t.dead)return;t.hp-=d;t.shake=.22;burst(t.x,GROUND-12,6,'#6a5d52',60,220,.4);burst(t.x,GROUND-t.h+6,5,'#f4f8fb',40,160,.5);
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(40,.3);netSend('tree',[trees.indexOf(t),d]);}
   if(t.hp<=0){t.dead=true;burst(t.x,GROUND-t.h*.5,22,'#f4f8fb',70,200,.7);burst(t.x,GROUND-t.h*.5,14,'#4a4640',80,260,.6);
@@ -1369,7 +1378,7 @@ function frame(ts){
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   if(T.dayLen>0&&!inMenu&&!(netOn&&!isHost)){T.tod=(T.tod+dt/T.dayLen)%1;todUI-=dt;if(todUI<=0){todUI=.25;syncTod();}}
   pollInput();netTick(dt);
-  if(inMenu){acc=0;I.jumpP=I.atkP=I.rollP=I.actP=I.downP=I.torchP=I.placeP=I.bagP=I.backP=false;I.gearP=I.navX=I.navY=0;}
+  if(inMenu||paused){if(paused&&netOn){acc+=dt;let n=0;I.x=0;I.run=false;I.jumpHeld=false;I.actH=false;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++;}}else acc=0;I.jumpP=I.atkP=I.rollP=I.actP=I.downP=I.torchP=I.placeP=I.bagP=I.backP=false;I.gearP=I.navX=I.navY=0;}
   else{acc+=dt;let n=0;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++;}}
   render(dt);tipUpdate();hpUpdate();tempUpdate();staUpdate();barUpdate();requestAnimationFrame(frame);
 }
@@ -1492,11 +1501,13 @@ function menuInit(){
       else{goSeed=1+((Math.random()*1e9)|0);startMode('game',goSeed);}}
     else{const c=($('mCodeIn').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){msg('Enter the four-letter code from the host.');return;}
       $('mGo').disabled=true;if(await netOpen(c,false)){msg('Joined. Waiting for the host to start …');}else $('mGo').disabled=false;}};
+  $('pResume').onclick=()=>setPause(false);$('pQuit').onclick=()=>toMenu();
   $('mSolo').focus();}
 function menuPad(gp,was){if(!gp)return;const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
-  const els=[...document.querySelectorAll('#menu .col:not([hidden]) button:not(:disabled),#menu .col:not([hidden]) input:not([hidden])')];if(!els.length)return;
+  if(paused&&((b(1)&&!was(1))||(b(9)&&!was(9)))){setPause(false);return;}
+  const els=[...document.querySelectorAll('.ov:not([hidden]) .col:not([hidden]) button:not(:disabled),.ov:not([hidden]) .col:not([hidden]) input:not([hidden])')];if(!els.length)return;
   let i=els.indexOf(document.activeElement);if(b(13)&&!was(13))els[(i+1+els.length)%els.length].focus();if(b(12)&&!was(12))els[(i-1+els.length)%els.length].focus();
-  if(b(0)&&!was(0)&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.click();if(b(1)&&!was(1)&&lobbyKind!=='main')$('mBack').click();}
+  if(b(0)&&!was(0)&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.click();if(inMenu&&b(1)&&!was(1)&&lobbyKind!=='main')$('mBack').click();}
 function start(d){
   if(d&&d.T)for(const k in T)if(typeof d.T[k]==='number')T[k]=d.T[k];
   buildPanel();genWorld('editor',1);resetScene();camX=0;menuInit();
