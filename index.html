@@ -275,7 +275,7 @@ const DEFS=[
  ['climbTime','Ausdauer: Kletterdauer (s)',1,20,.5,4],
  ['Fahrzeug'],
  ['vSpeed','Tempo',2,80,1,14],
- ['vAccel','Anfahren und Bremsen',2,80,1,12],
+ ['vAccel','Anfahren (Bremsen 2,5-mal so schnell)',1,80,.5,3.5],
  ['vFuel','Brenndauer pro Kohle (s)',5,180,5,30],
  ['vFuelMax','Ofen fasst (s)',30,900,10,240],
  ['Wahnsinn'],
@@ -308,7 +308,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
-if(T.dayLen===120)T.dayLen=480;if(T.fireLife===480)T.fireLife=300;if(T.dayMad===.6)T.dayMad=.3;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5||T.insRate===3)T.insRate=1.8;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
+if(T.dayLen===120)T.dayLen=480;if(T.vAccel===12)T.vAccel=3.5;if(T.fireLife===480)T.fireLife=300;if(T.dayMad===.6)T.dayMad=.3;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5||T.insRate===3)T.insRate=1.8;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -787,7 +787,7 @@ function showEnd(won){ended=true;document.getElementById('eRevive').hidden=won;d
   el.hidden=false;document.getElementById('eAgain').focus();}
 function endAgain(){if(netOn&&!isHost){document.getElementById('eAgain').textContent='Waiting for the host …';return;}document.getElementById('end').hidden=true;ended=false;if(netOn){goSeed=1+((Math.random()*1e9)|0);startMode('game',goSeed);}else startMode('game',(Math.random()*1e9)|0);}
 // ---------- Ton: Musik als Schleife, Effekte mit Abstand und Seite ----------
-const SND={names:['swoosh1','swoosh2','swoosh3','swoosh4','swoosh_double','pickup','bandit_m','bandit_f','die','step1','step2','step3','step4','step5','step6','step7','step8','step9','step10','heartbeat'],buf:{},ac:null,music:null,last:{}};
+const SND={names:['swoosh1','swoosh2','swoosh3','swoosh4','swoosh_double','pickup','bandit_m','bandit_f','die','step1','step2','step3','step4','step5','step6','step7','step8','step9','step10','heartbeat','engine_idle','engine_run'],buf:{},ac:null,music:null,last:{},eng:{}};
 function audioInit(){if(SND.ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{SND.ac=new AC();for(const n of SND.names)fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>SND.ac.decodeAudioData(b)).then(b=>{SND.buf[n]=b;}).catch(()=>{});
     const m=new Audio('audio/music.mp3');m.loop=true;m.preload='auto';m.volume=0;SND.music=m;}catch(e){}}
@@ -797,7 +797,16 @@ function sfx(name,o){o=o||{};const ac=SND.ac,b=SND.buf[name];if(!ac||!b||ac.stat
   let vol=(o.vol===undefined?1:o.vol)*T.volSfx,pan=0;if(o.x!==undefined){const d=o.x-p.x;vol*=clamp(1-Math.abs(d)/340,0,1);pan=clamp(d/200,-1,1);}if(vol<=.01)return;
   try{const src=ac.createBufferSource();src.buffer=b;src.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.vary===undefined?.08:o.vary));const g=ac.createGain();g.gain.value=vol;src.connect(g);
     if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=pan;g.connect(pn);pn.connect(ac.destination);}else g.connect(ac.destination);src.start();}catch(e){}}
-function audioFrame(){const m=SND.music;if(m){const v=inMenu?0:T.volMusic*(paused?.4:1);m.volume+=(v-m.volume)*.05;if(!inMenu&&m.paused&&SND.ac&&SND.ac.state==='running'&&!(audioFrame.t>time)){audioFrame.t=time+1;m.play().catch(()=>{});}if(inMenu&&!m.paused&&m.volume<.01)m.pause();}
+// Motor: zwei Schleifen (Leerlauf, Fahrt) mit weichen Nahtstellen. Die Fahrt zieht mit dem Tempo hoch: Tonhoehe und Lautstaerke folgen der Geschwindigkeit
+function engLoop(name){const ac=SND.ac,b=SND.buf[name];let L=SND.eng[name];if(!L){if(!ac||!b)return null;L=SND.eng[name]={g:ac.createGain(),next:0,vol:0,rate:1};L.g.gain.value=0;L.g.connect(ac.destination);}
+  const X=.6,t=ac.currentTime;if(t>=L.next-X-.05){const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;src.playbackRate.value=L.rate;L.src=src;const st=Math.max(t,L.next-X),d=b.duration/L.rate;
+    g.gain.setValueAtTime(L.next?0:1,st);if(L.next)g.gain.linearRampToValueAtTime(1,st+X);g.gain.setValueAtTime(1,st+d-X);g.gain.linearRampToValueAtTime(0,st+d);src.connect(g);g.connect(L.g);src.start(st);src.stop(st+d+.02);L.next=st+d;}
+  return L;}
+function engFrame(){const ac=SND.ac;if(!ac||ac.state!=='running')return;const run=!!veh.fire&&!inMenu&&MODE==='game',sp=clamp(Math.abs(veh.v)/Math.max(1,T.vSpeed),0,1),mv=run&&sp>.02;
+  const d=Math.abs(veh.x-p.x),att=clamp(1-d/460,0,1)*(p.inside?.35:1)*T.volSfx*(paused?.4:1);
+  for(const [n,on,vol,rate] of [['engine_idle',run&&!mv,.55*att,1],['engine_run',mv,(.35+.45*sp)*att,.7+.35*sp]]){const L=SND.eng[n];if(!on&&!L)continue;const Q=engLoop(n);if(!Q)continue;
+    const want=on?vol:0;Q.vol+=(want-Q.vol)*(on?.06:.1);Q.g.gain.setTargetAtTime(Q.vol,ac.currentTime,.05);Q.rate+=(rate-Q.rate)*.04;if(Q.src)Q.src.playbackRate.setTargetAtTime(Q.rate,ac.currentTime,.1);}}
+function audioFrame(){engFrame();const m=SND.music;if(m){const v=inMenu?0:T.volMusic*(paused?.4:1);m.volume+=(v-m.volume)*.05;if(!inMenu&&m.paused&&SND.ac&&SND.ac.state==='running'&&!(audioFrame.t>time)){audioFrame.t=time+1;m.play().catch(()=>{});}if(inMenu&&!m.paused&&m.volume<.01)m.pause();}
   for(const e of enemies){if(e.type!=='b'&&e.type!=='a'){e._ps=e.st;continue;}if(e.st!==e._ps){if(e.st==='lunge')sfx(e.fem?'bandit_f':'bandit_m',{x:e.x,vol:.7,rate:e.fem?1:.96});else if(e.st==='dead'&&e._ps!==undefined)sfx('die',{x:e.x,vol:.9,rate:e.fem?1.28:1});e._ps=e.st;}}}
 addEventListener('pointerdown',audioKick);addEventListener('keydown',audioKick);
 function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.cp=0;stats.got={};stats.used={};stats.t=0;stats.far=0;stats.cause=null;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;
@@ -1762,7 +1771,7 @@ function stepVehicle(dt){if(veh.parts===undefined)veh.parts=6;
   veh.msgT=Math.max(0,(veh.msgT||0)-dt);for(const h of HOUSES)h.msgT=Math.max(0,h.msgT-dt);
   if(veh.fire){veh.fuel=Math.max(0,veh.fuel-dt*(veh.on&&veh.fast?2:1)*(veh.up&&veh.up.eco?.65:1));if(veh.fuel<=0){veh.fire=false;veh.on=false;burst(veh.x,GROUND-20,10,'#6b7684',40,-30,.6);}}
   const miss=6-veh.parts,pf=miss>=3?0:miss===2?.45:miss===1?.72:1;if(veh.on&&pf===0){veh.on=false;veh.msg='Too many parts missing';veh.msgT=2.2;}
-  const tg=veh.on&&veh.fire?T.vSpeed*veh.dir*pf:0;veh.v+=clamp(tg-veh.v,-T.vAccel*dt,T.vAccel*dt);
+  const tg=veh.on&&veh.fire?T.vSpeed*veh.dir*pf:0,acc=T.vAccel*(tg===0||Math.sign(tg)!==Math.sign(veh.v)&&veh.v!==0?2.5:1);veh.v+=clamp(tg-veh.v,-acc*dt,acc*dt);
   veh.x+=veh.v*dt;veh.ph+=veh.v*dt;if(p.deck&&p.onGround&&!p.inside)p.x+=veh.v*dt;
   if(veh.x<VMIN){veh.x=VMIN;veh.v=0;}if(veh.x>VMAX){veh.x=VMAX;veh.v=0;}
   // Tor: faehrt hoch, sobald das Fahrzeug davor steht. Drinnen zaehlt der Checkpoint, der letzte beendet den Run
