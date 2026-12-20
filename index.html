@@ -960,7 +960,7 @@ function nearBox(){
     if(netOn)for(const k in peers){const q=peers[k],s2=q.pr&&q.pr.s;if(Array.isArray(s2)&&q.init&&s2[3]==='dead'&&Math.abs(q.y-p.y)<10)L.push({x:q.x,y:q.y,key:'rv'+k+(veh.msgT>0?veh.msg:''),label:'Revive · 5 biomass · 1 bandage',fn:()=>{if(countMat('bio')<5||countMat('bandage')<1){rumble(30,.2);return;}useMat('bio',5);useMat('bandage',1);spend('bio',5);spend('bandage',1);bvOut.push([++bvId,'rev',k]);if(bvOut.length>6)bvOut.shift();rumble(80,.5);}});}
     for(const c of bcamps){if(c.chest.some(q=>q))L.push({x:c.x+34,y:GROUND,key:'ch'+c.x,label:'Open chest',fn:()=>openInv(c.chest,'Chest')});
       if(p.y>GROUND-4&&p.x>c.x+54&&p.x<c.x+90)L.push({x:p.x,y:GROUND,key:'ld'+c.x,label:'Climb',fn:()=>{p.climb={t:0,x0:p.x,x1:clamp(p.x,c.x+61,c.x+83)};p.vx=0;}});}
-    if(veh.parts<6)L.push({x:veh.x+50,y:GROUND,key:'rep'+veh.parts+(veh.msgT>0?veh.msg:''),label:veh.msgT>0?veh.msg:'Repair · 1 raw metal · parts '+veh.parts+'/6'+(veh.parts<=3?' · cannot drive':veh.parts<6?' · slowed':''),fn:repairVeh});
+    if(veh.parts<6)L.push({x:veh.x+50,r:30,y:GROUND,key:'rep'+veh.parts+(veh.msgT>0?veh.msg:''),label:veh.msgT>0?veh.msg:'Repair · 1 raw metal · parts '+veh.parts+'/6'+(veh.parts<=3?' · cannot drive':veh.parts<6?' · slowed':''),fn:repairVeh});
     L.push({x:veh.x-40,y:GROUND,key:'bench',label:'Workbench',fn:()=>openInv(null,'',true)});
     L.push({x:veh.x-16,y:GROUND,key:'vst',label:'Open storage',fn:()=>openInv(vinv,'Vehicle storage')});
     if(held()==='torch')L.push({x:RACK,key:'rackp',label:'Put back',fn:()=>{inv[sel]=null;p.lit=false;rack.n++;}});
@@ -970,7 +970,7 @@ function nearBox(){
   if(!p.inside)for(const t of placed)if(Math.abs(t.y-p.y)<4)L.push({x:t.x,y:t.y,key:'pt'+t.x+t.lit,label:(t.lit?'Put out':'Light')+' · Hold: take',fn:()=>{t.lit=!t.lit;if(cli())netSend('ttog',t.id);},hold:()=>{if(cli()){if(inv.includes(null)){netSend('take',['pt',t.id]);placed.splice(placed.indexOf(t),1);}return;}if(takeTorch(t.lit,t.life))placed.splice(placed.indexOf(t),1);}});
   if(!p.inside)for(const it of items)if(Math.abs(it.y-p.y)<4&&(!it.own||it.own===myKey))L.push({x:it.x,y:it.y,key:'it'+it.x,label:'Take '+NAMES[it.it].toLowerCase(),fn:()=>{if(cli()){netSend('take',['it',it.id]);items.splice(items.indexOf(it),1);return;}if(WEAPON[it.it]){const k=give(it.it,1);if(k>=0){items.splice(items.indexOf(it),1);setSel(k);}}else if(giveAny(it.it,it.n||1)){gain(it.it,it.n||1);items.splice(items.indexOf(it),1);}}});
   if(!p.inside)for(const c of coals)if(Math.abs(c.y-p.y)<9)L.push({x:c.x,y:c.y,key:'coal'+c.x,label:'Take coal',fn:()=>takeCoal(c)});
-  let best=null;for(const b of L)if(Math.abs(p.x-b.x)<13&&(!best||Math.abs(p.x-b.x)<Math.abs(p.x-best.x)))best=b;return best;
+  let best=null;for(const b of L)if(Math.abs(p.x-b.x)<(b.r||13)&&(!best||Math.abs(p.x-b.x)<Math.abs(p.x-best.x)))best=b;return best;
 }
 // Temperatur: 0 eiskalt, 1 sehr warm. Unter 0.25 kostet Kälte Leben, je kälter desto schneller.
 // Frost: gezeichnete Eiskristalle wachsen vom Bildrand nach innen, je kaelter die Figur ist
