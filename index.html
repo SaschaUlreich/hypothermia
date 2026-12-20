@@ -612,7 +612,7 @@ function audioFrame(){const m=SND.music;if(m){const v=inMenu?0:T.volMusic*(pause
   for(const e of enemies){if(e.type!=='b'&&e.type!=='a'){e._ps=e.st;continue;}if(e.st!==e._ps){if(e.st==='lunge')sfx(e.fem?'bandit_f':'bandit_m',{x:e.x,vol:.7,rate:e.fem?1:.96});else if(e.st==='dead'&&e._ps!==undefined)sfx('die',{x:e.x,vol:.9,rate:e.fem?1.28:1});e._ps=e.st;}}}
 addEventListener('pointerdown',audioKick);addEventListener('keydown',audioKick);
 function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.got={};stats.used={};stats.t=0;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;
-  if(mode==='game'&&hostSide()&&!restoring){const n=2+2*(netOn?Object.keys(peers).length:0);for(let i=0;i<n;i++)items.push({x:Math.round(TANK+120+i*46+Math.random()*20),y:GROUND,it:'metal',n:1});}
+  if(mode==='game'&&hostSide()&&!restoring){const np=netOn?Math.min(3,Object.keys(peers).length):0;for(let i=1;i<=np;i++)items.push({x:TANK+36-i*12,y:GROUND,it:'crowbar'});const n=2+2*np;for(let i=0;i<n;i++)items.push({x:Math.round(TANK+120+i*46+Math.random()*20),y:GROUND,it:'metal',n:1});}
   document.getElementById('menu').hidden=true;panel.classList.toggle('open',mode==='editor'&&innerWidth>980);fit();cv.focus();}
 const SAVEK='hypothermia-save',NETK='hypothermia-net';let saveT=0,restoring=false;
 const cp=a=>a.map(q=>q?{it:q.it,n:q.n,life:q.life||0}:null);
