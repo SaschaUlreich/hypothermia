@@ -538,7 +538,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.18 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.19 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -1350,7 +1350,7 @@ function stepDeer(dt){if(MODE!=='game'){deer=[];return;}
   if(cli()){for(const d of deer){d.flash=Math.max(0,d.flash-dt);const m=d.tx-d.x;d.x+=Math.abs(m)>80?m:m*Math.min(1,dt*10);if(Math.abs(m)>.5)d.ph+=dt*(d.st==='flee'?16:6);}return;}
   const PL=players().filter(q=>q.alive&&!q.inside),cx=PL.length?PL[Math.floor(Math.random()*PL.length)].x-W/2:camX;
   deerT-=dt;if(deerT<=0){deerT=20+Math.random()*22;if(deer.length<3&&nightAmt()<.6){const n=1+(Math.random()<.25?1:0),side=Math.random()<.65?1:-1,bx=Math.round(cx)+(side>0?W+30:-30)+side*Math.random()*60;
-    if(bx>120&&bx<WORLD-200&&!CAVES.some(c=>bx>c.x0-20&&bx<c.x0+300))for(let i=0;i<n;i++)deer.push({id:++WID,x:bx+i*side*16,face:-side,st:'graze',t:Math.random()*3,hp:3,ph:0,flash:0,k:i?.8:1});}}
+    if(bx>120&&bx<WORLD-200&&!CAVES.some(c=>bx>c.x0-20&&bx<c.x0+300))for(let i=0;i<n;i++)deer.push({id:++WID,x:bx+i*side*16,face:-side,st:'graze',t:Math.random()*3,hp:i?4:6,ph:0,flash:0,k:i?.8:1});}}
   for(const d of deer){d.t+=dt;d.flash=Math.max(0,d.flash-dt);const night=nightAmt()>.5;let near=null;for(const q of PL)if(!near||Math.abs(q.x-d.x)<Math.abs(near.x-d.x))near=q;const dx=near?d.x-near.x:999,ad=Math.abs(dx);
     if(d.st==='graze'){const scare=PL.some(q=>{const a=Math.abs(d.x-q.x);return a<(q.cr?12:34)||(q.rl&&a<100)||(q.run&&Math.abs(q.vx)>T.walkSpeed+6&&a<110)||(night&&q.lit&&a<120);})||(d.vs=Math.abs(d.x-veh.x)<(veh.on&&Math.abs(veh.v)>1?190:veh.fire?110:0))||enemies.some(e=>Math.abs(e.x-d.x)<50);
       if(scare){d.st='flee';d.face=(d.vs?sgn(d.x-veh.x):sgn(dx))||1;d.vs=false;d.t=0;d.ft=.7+Math.random()*2.6;}else{const w=Math.floor(d.t/3)%3;if(w===1){d.x+=d.face*8*dt;d.ph+=dt*6;}else if(w===2&&d.t%3<dt*1.5)d.face=-d.face;}}
