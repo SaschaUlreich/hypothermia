@@ -128,6 +128,7 @@ kbd{color:var(--text)}
 #tip b{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font-weight:500;font-size:10px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)) drop-shadow(0 0 6px rgba(0,0,0,.7));animation:tipFloat 1.8s ease-in-out infinite}
 #tip svg{display:block;width:10px;height:10px;overflow:visible}
 @keyframes tipFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.ov .ver{position:absolute;right:10px;bottom:8px;font:500 11px/1 var(--mono);color:var(--dim);opacity:.7;letter-spacing:.04em;pointer-events:none}
 .ov{position:absolute;inset:0;z-index:6;background:#0b0f14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow:auto}
 .ov[hidden]{display:none}
 .ov h1{margin:0 0 14px;font:600 22px/1 var(--mono);letter-spacing:.34em;text-indent:.34em;color:var(--text)}
@@ -192,6 +193,7 @@ kbd{color:var(--text)}
     <div id="tip"></div>
     <div id="say"></div>
     <div id="menu" class="ov">
+      <span class="ver"></span>
       <h1>HYPOTHERMIA</h1>
       <div class="col" id="mMain"><button type="button" id="mCont" hidden>Continue</button><button type="button" id="mSolo">Singleplayer</button><button type="button" id="mHost">Host game</button><button type="button" id="mJoin">Join game</button><button type="button" id="mLoad">Load save code</button><button type="button" id="mEd">Editor</button></div>
       <div class="col" id="mChar" hidden><canvas class="chPrev" width="40" height="44" aria-hidden="true"></canvas><button type="button" data-ch="body"></button><button type="button" data-ch="fit"></button><button type="button" id="chGo">Start</button><button type="button" id="chBack">Back</button></div>
@@ -203,6 +205,7 @@ kbd{color:var(--text)}
       <div class="col"><button type="button" id="eRevive">Revive (test)</button><button type="button" id="eAgain">New run</button><button type="button" id="eMenu">Main menu</button></div>
     </div>
     <div id="pause" class="ov" hidden>
+      <span class="ver"></span>
       <h1>PAUSED</h1>
       <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pRevive" hidden>Revive (test)</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
@@ -534,6 +537,8 @@ const termNeed=()=>!house.pow?'Terminal · generator is empty':!house.sw?'Termin
 function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<Math.abs(b.x-x))b=h;return b;}
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
+// Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
+const VER='v0.17 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:40,crowbar:60,spear:35,sawblade:30},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
