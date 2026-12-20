@@ -538,7 +538,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.19 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.20 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -704,6 +704,8 @@ function spawnCoal(){if(!CAVES.length)return;const bk=CAVE,cv=CAVES[Math.floor(M
 function takeCoal(c){if(cli()){netSend('take',['co',c.id]);coals.splice(coals.indexOf(c),1);return;}if(!giveAny('coal',1)){rumble(30,.2);return;}gain('coal',1);coals.splice(coals.indexOf(c),1);rumble(30,.2);}
 function drawCoal(deep){for(const c of coals){if((c.y>GROUND)!==deep)continue;ctx.fillStyle='#0d1117';ctx.fillRect(c.x-3,c.y-2,6,2);ctx.fillRect(c.x-2,c.y-4,4,2);ctx.fillRect(c.x+1,c.y-5,2,1);ctx.fillStyle='#3a4757';ctx.fillRect(c.x-2,c.y-4,1,1);ctx.fillRect(c.x+1,c.y-3,1,1);ctx.fillStyle='#8fa3b3';ctx.fillRect(c.x-1,c.y-3,1,1);}}
 const WW=()=>WORLD;
+// Falltuer: die Platten am Hoehleneingang. Nur dort geht es mit Runter hinein, und nur dort (und in offenen Gruben) klettert man durch die Decke wieder hinaus
+const trapW=c=>c.open?c.hw:Math.max(44,Math.min(c.ramp||60,90)),inTrap=x=>!!CAVE&&x>=FX&&x<=FX+trapW(CAVE);
 function lowY(x){if(x<=FX||!CAVE||!CAVE.fl)return GROUND;const a=CAVE.fl;return GROUND+a[clamp(Math.round(x)-FX,0,a.length-1)];}
 function caveCeil(x){const a=CAVE&&CAVE.ce,cv=a?GROUND+a[clamp(Math.round(x)-FX,0,a.length-1)]:GROUND+48;return x<CX1-45?GROUND+3:x<CX1?lerp(GROUND+3,cv,(x-(CX1-45))/45):cv;}
 // Hoehe der beiden Ausgaenge im Felsdom an Spalte x, 0 ausserhalb
@@ -960,7 +962,7 @@ function nearBox(){
   else if(p.y<GROUND+2){
     for(const b of boxes)L.push({x:b.x,key:b.type,label:b.label,fn:()=>{spawnEnemy(b.type);b.shake=.2;rumble(40,.3);}});
     L.push({x:HX,key:'door',label:house.cp?'Enter checkpoint room':'Enter',fn:useDoor});
-    if(p.up&&p.x>=FX&&p.x<=CEND&&lowY(p.x)>GROUND+3)L.push({x:p.x,y:GROUND,key:'cdn',g:'down',label:'Climb down',fn:doDrop});
+    if(p.up&&inTrap(p.x)&&lowY(p.x)>GROUND+3)L.push({x:p.x,y:GROUND,key:'cdn',g:'down',noAct:true,label:'Climb down',fn:doDrop});
     if(held()==='siren'&&!veh.siren&&Math.abs(p.x-veh.x)<60)L.push({x:p.x,y:GROUND,key:'siren',label:'Install siren',fn:()=>{veh.siren=1;inv[sel]=null;if(cli())netSend('siren',1);toast('Siren installed');rumble(60,.4);}});
     if(house.gen&&!house.cp){const hc=!!fuelOf(held());L.push({x:HX+GEN_DX,key:'gen'+house.gen+house.pow+hc+(house.msgT>0?house.msg:''),label:house.msgT>0?house.msg:house.gen===2?'Generator broken · Repair: 2 raw metal':(house.pow?'Generator running':'Generator empty')+(hc?' · Fill in '+NAMES[held()].toLowerCase():' · Needs fuel'),fn:genUse});}
     L.push({x:veh.x+6,y:GROUND,key:'veh'+getGear()+veh.fire+(veh.msgT>0?veh.msg:'')+(fuelOf(held())?1:0),label:veh.msgT>0?veh.msg:gearDots()+'  '+GEARS[getGear()+1]+' · '+(mode==='pad'?'L1 back · R1 forward':'Y back · C forward')+(fuelOf(held())?' · '+(mode==='pad'?'□':'J')+' add fuel':'')+' · Hold: oven '+(veh.fire?'off':'on'),fn:vehToggle,hold:()=>{netSend('oven',0);if(!veh.fire&&veh.fuel<=0){veh.msg='No fuel';veh.msgT=1.8;return;}veh.fire=!veh.fire;veh.on=false;rumble(120,.6);burst(veh.x,GROUND-20,10,veh.fire?'#ffc46b':'#6b7684',40,-30,.5);}});
@@ -1099,7 +1101,7 @@ function stepPlayer(dt){
   }
   if(p.climb){const c=p.climb;c.t+=dt;const u=Math.min(1,c.t/.5);p.vx=0;p.vy=0;p.x=lerp(c.x0,c.x1,u*u);p.y=lerp(GROUND,GROUND-TWH-1,u);p.face=1;if(u>=1||p.st==='hurt'||p.st==='dead')p.climb=null;}
   // Klettern in der Hoehle: Springen gedrueckt halten heisst festhalten, Stick oder Tasten steuern frei nach oben, unten und seitlich. Stillhalten kostet weniger Ausdauer
-  {const lowC=!p.inside&&p.y>GROUND+3&&p.x>=FX&&p.x<=CEND,top=CAVE&&CAVE.ent&&p.x<FX+CAVE.ent?GROUND-4:caveCeil(p.x)+23;
+  {const lowC=!p.inside&&p.y>(p.clb?GROUND-6:GROUND+3)&&p.x>=FX&&p.x<=CEND,top=CAVE&&(inTrap(p.x)||(CAVE.ent&&p.x<FX+CAVE.ent))?GROUND-4:caveCeil(p.x)+23;
    if(!p.clb&&lowC&&I.jumpHeld&&!p.onGround&&p.vy>-60&&p.st==='idle'&&!p.tired&&p.sta>.02)p.clb=true;
    if(p.clb&&(!I.jumpHeld||!lowC||p.tired||p.st!=='idle'||(p.onGround&&p.vy>=0&&!I.jumpHeld)))p.clb=false;
    if(p.clb){const mvg=Math.abs(I.y)>.3||Math.abs(I.x)>.3;p.sta=Math.max(0,p.sta-dt/T.climbTime*(eq[4]==='spikes'?.5:1)*(mvg?1:.35));p.staW=.8;if(p.sta<=0){p.tired=true;pollInput.spr=false;p.clb=false;}
@@ -1762,6 +1764,8 @@ function drawCavePit(){const c=CAVE,G=GROUND,r=rng(c.x0*3+5);
   const rocks=[[FX-3-11,11,8],[FX+c.hw,13,9]];for(let k=0;k<5;k++){const L=k%2===0,w=4+Math.round(r()*9),h=3+Math.round(r()*(w>8?7:4));rocks.push([L?FX-6-w-Math.round(r()*46):FX+c.hw+2+Math.round(r()*50),w,h]);}
   for(const q of rocks){ctx.fillStyle='#39434f';ctx.fillRect(q[0],G-q[2],q[1],q[2]);ctx.fillStyle='#2a333e';ctx.fillRect(q[0]+q[1]-1,G-q[2]+1,1,q[2]-1);ctx.fillRect(q[0],G-1,q[1],1);
     ctx.fillStyle='#e4ebf0';ctx.fillRect(q[0]+1,G-q[2]-1,q[1]-2,1);ctx.fillRect(q[0],G-q[2],Math.max(1,q[1]-3),1);}}
+function drawTrapdoors(){if(MODE!=='game')return;for(const c of CAVES){const fx=c.x0+50,w=trapW(c);if(fx>camX+W+20||fx+w<camX-20)continue;if(!c.fl)buildCave(c);
+    for(let x=fx,i=0;x<fx+w;i++){const pw=Math.min(fx+w-x,11+Math.floor(hash(x*.37+c.x0)*7));ctx.fillStyle='#b9c6d2';ctx.fillRect(x,GROUND-1,pw-1,1);ctx.fillStyle='#8fa3b3';ctx.fillRect(x,GROUND,pw-1,2);ctx.fillStyle='#55647a';ctx.fillRect(x+pw-1,GROUND-1,1,3);ctx.fillRect(x,GROUND+2,pw,1);x+=pw;}}}
 function drawCaveExterior(a){
   if(a<=.01||CAVE.open)return;ctx.globalAlpha=a;
   for(let x=CX0;x<CX1;x++){const t=domeTop(x);if(t>=GROUND)continue;const h=GROUND-t,lee=domeTop(x+5)>t+1;
@@ -1771,7 +1775,9 @@ function drawCaveExterior(a){
       if(yy<GROUND-1&&vnoise(x*.09+k*5)>.42){ctx.fillStyle=lee?'#2a333e':'#38424e';ctx.fillRect(x,yy,1,1+(hash(x*.3+k)>.7?1:0));}}
     if(hash(x*.77)>.968){ctx.fillStyle='#252d37';ctx.fillRect(x,t+5,1,Math.round(h*(.3+hash(x)*.4)));}
     ctx.fillStyle='#2d3641';ctx.fillRect(x,GROUND-Math.min(h,4+Math.round(vnoise(x*.2)*4)),1,10);
-    const flat=Math.abs(domeTop(x+2)-domeTop(x-2))<3;ctx.fillStyle='#e4ebf0';ctx.fillRect(x,t,1,Math.min(h,2+Math.round(vnoise(x*.3)*3)+(flat?2:0)));}
+    const flat=Math.abs(domeTop(x+2)-domeTop(x-2))<3;ctx.fillStyle='#e4ebf0';ctx.fillRect(x,t,1,Math.min(h,2+Math.round(vnoise(x*.3)*3)+(flat?2:0)));
+    // Zwischenebenen: kleine Absaetze im Fels mit Schnee darauf, wie die Berge im Hintergrund
+    for(const b0 of [GROUND-24,GROUND-46,GROUND-68]){const by=b0+Math.round((vnoise(x*.03+b0)-.5)*8);if(t<by-9&&vnoise(x*.05+b0*.3)>.56){ctx.fillStyle=lee?'#3f4a58':'#4e5a69';ctx.fillRect(x,by,1,3);ctx.fillStyle='#2a333e';ctx.fillRect(x,by+3,1,1);const sn=1+(vnoise(x*.4+by)>.55?1:0);ctx.fillStyle='#e4ebf0';ctx.fillRect(x,by-sn,1,sn);}}}
   // Eingänge links und rechts, eingefasst von dunklerem Fels und Brocken
   // Eingänge: hoch und breit genug, dass der Zug hindurchpasst
   for(const ax of [CX0+10,CX1-62]){const MW=52,MH=58;
@@ -1932,7 +1938,7 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   drawCaveInterior(caveF);
   {const act=CAVE;for(const c of CAVES){if(!c.open||c.x0>camX+W+20||c.x0+300<camX-20)continue;useCave(c);drawCavePit();}useCave(act);}
   if(caveF>.01){ctx.globalAlpha=caveF;drawCoal(true);drawOres();drawPitons();ctx.globalAlpha=1;}
-  drawTrees();drawLab();
+  drawTrees();drawLab();drawTrapdoors();
   drawProps();drawCoal(false);drawItems();
   drawRack();
   drawPlaced();
@@ -2092,7 +2098,7 @@ function step(dt){
     if(Math.random()<dt*5)parts.push({x:p.x+(Math.random()-.5)*8,y:p.y-4-Math.random()*14,vx:0,vy:-14,g:-6,life:.5,col:'#ffc46b'});
     if(p.heal>=T.healTime){p.heal=0;p.hp++;burst(p.x,p.y-12,10,'#ffc46b',40,-40,.5);}
   }else p.heal=0;
-  {const prim=()=>{const b=nearBox();if(b)b.fn();};
+  {const prim=()=>{const b=nearBox();if(b&&!b.noAct)b.fn();};
    const hb=()=>{const b=nearBox();return b?(b.hold?b:null):(held()==='torch'||held()==='campfire'||held()==='tent'||held()==='piton')?{hold:()=>{I.placeP=true;}}:null;};
    if(I.actP){if(hb())vehHold=.001;else prim();}
    if(vehHold>0){if(!I.actH){if(vehHold<.4)prim();vehHold=0;}else{vehHold+=dt;if(vehHold>=.45){vehHold=-1;const b=hb();if(b)b.hold();}}}
@@ -2100,7 +2106,7 @@ function step(dt){
    if(I.placeP&&held()==='piton'&&!p.inside&&p.y>GROUND+3&&p.st!=='dead'){const q={x:Math.round(p.x+p.face*3),y:Math.round(p.y)-12};if(!pitons.some(o=>Math.abs(o.x-q.x)<10&&Math.abs(o.y-q.y)<10)){pitons.push(q);if(cli())netSend('piton',[q.x,q.y]);if(--hn[sel]<=0)inv[sel]=null;spend('piton',1);rumble(50,.3);burst(q.x,q.y,5,'#c9d6e0',40,120,.3);}}
    else if(I.placeP&&p.onGround&&!p.inside&&p.st!=='dead'&&p.st!=='door'){const h=held();if(h==='torch')placeTorch();
      else if(h==='campfire'||h==='tent'){const cm={id:cli()?0:++WID,x:Math.round(p.x+p.face*10),y:p.y,kind:h==='tent'?'tent':'fire',life:T.fireLife,max:T.fireLife};if(cli())netSend('camp',[cm.kind,cm.x,cm.y]);camps.push(cm);if(--hn[sel]<=0)inv[sel]=null;rumble(50,.3);}}}
-  if(I.downP&&p.up&&p.onGround&&!p.inside&&p.x>=FX&&p.x<=CEND)doDrop();
+  if(I.downP&&p.up&&p.onGround&&!p.inside&&inTrap(p.x))doDrop();
   if(I.downP&&p.onGround&&p.y<GROUND-20)doDrop();
   // Fackel: entfachen mit Funken, löschen mit Rauch
   p.tt+=dt;
