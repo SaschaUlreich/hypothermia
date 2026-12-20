@@ -485,14 +485,26 @@ function caveEnd(c){return c.x0+345+(c.drop?c.dlen:0);}
 function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295,n=caveEnd(c)-fx+1,fl=new Float32Array(n),ce=new Float32Array(n),D=c.deep,R=c.ramp;
   const la=Math.round(R*(.28+r()*.14)),lw=14+Math.round(r()*10),da=Math.round(R*(.62+r()*.12)),dd=9+Math.round(r()*8),sl=(D-dd)/(R-lw);
   let y=0;for(let i=0;i<=R;i++){if(!(i>=la&&i<la+lw))y+=sl;if(i===da)y+=dd;fl[i]=Math.min(D,Math.round(y));}
+  // Schacht: kurz flach, dann senkrecht hinunter mit einem Absatz. Hinauf geht es nur kletternd.
+  let sw=0;if(c.shaft){const lw2=12+Math.round(r()*6),L1=Math.round(D*(.4+r()*.15));sw=6+lw2;for(let i=0;i<=R;i++)fl[i]=i<6?0:i<sw?L1:D;}
   const bx=R+14+Math.round(r()*14),bw=22+Math.round(r()*12),bh=13+Math.round(r()*9),blk=!c.drop&&bx+bw<lw0-40;
   for(let i=R+1;i<=lw0;i++){let v=D+Math.round((vnoise(i*.08+c.x0*.01)-.5)*5);if(blk&&i>=bx&&i<bx+bw)v=D-bh+Math.round(vnoise(i*.3)*2);fl[i]=v;}
   if(c.drop){for(let i=lw0+1;i<n;i++){const k=i-lw0;fl[i]=k<=13?D+34:D+c.drop+Math.round((vnoise(i*.07)-.5)*6)-(k>c.dlen-40?Math.round((k-(c.dlen-40))*.6):0);}}
   for(let i=0;i<n;i++){let m=1e9;for(let j=Math.max(0,i-24);j<=Math.min(n-1,i+24);j++)m=Math.min(m,fl[j]);ce[i]=Math.max(40,m-62)+Math.round(vnoise(i*.2+c.x0)*5);}
+  // Offene Hoehle ohne Felsdom: ein Loch im Boden, so breit, dass man darin ganz unter die Erde kommt
+  if(c.open){let i=0;while(i<n-1&&fl[i]<28)i++;c.hw=Math.min(84,Math.max(i+6,sw+6));}
+  c.ent=Math.max(c.open?c.hw:0,sw?sw+6:0);
   c.fl=fl;c.ce=ce;c.cry=[];for(let k=0;k<5+(c.drop?3:0);k++){const i=Math.round(R*.5+r()*(n-1-R*.5)),top=r()<.55;c.cry.push({x:fx+i,top,s:2+Math.round(r()*3),seed:r()*9});}}
-function inDome(x){return CAVES.some(c=>x>c.x0&&x<c.x0+280);}
+function inDome(x){return CAVES.some(c=>!c.open&&x>c.x0&&x<c.x0+280);}
 // Strom im Haus nur mit laufendem Generator: gen 0 = keiner, 1 = intakt, 2 = kaputt; pw = Restlaufzeit in s
-const house={sw:true,pw:0,gen:1,msg:'',msgT:0,loot:false,table:[],get pow(){return this.gen===1&&this.pw>0;},get light(){return this.sw&&this.pow;},set light(v){this.sw=!!v;}},rack={n:3},GEN_COAL=240,GEN_MAX=960;
+const rack={n:3},GEN_COAL=240,GEN_MAX=960;
+// Mehrere Haeuser: house/HX zeigen immer auf das Haus, das der Figur am naechsten ist
+function mkHouse(x,gen){return{x,sw:true,pw:0,gen,msg:'',msgT:0,loot:false,table:[],get pow(){return this.gen===1&&this.pw>0;},get light(){return this.sw&&this.pow;},set light(v){this.sw=!!v;}};}
+let HOUSES=[mkHouse(340,1)],house=HOUSES[0];
+function useHouse(h){if(h){house=h;HX=h.x;}}
+function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<Math.abs(b.x-x))b=h;return b;}
+function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
+const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const WEAPON={sword:1,crowbar:1,spear:2},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1},NAMES={ration:'Ration',meat:'Meat',spear:'Spear',bandage:'Bandage',campfire:'Campfire',tent:'Tent',crowbar:'Crowbar',sword:'Sword',torch:'Torch',coal:'Coal',wood:'Wood',metal:'Metal',bio:'Biomass',fiber:'Fibre',escrap:'E-scrap'};
 const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'||it==='ration'?'Stills some hunger and brings back part of the lost stamina. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.'):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.'));
@@ -517,10 +529,13 @@ const SL={arr:a=>a==='bag'?bag:uiOther,len:a=>a==='hot'?5:SL.arr(a).length,
   set(a,i,o){if(a==='hot'){inv[i]=o?o.it:null;hn[i]=o?o.n:0;hl[i]=o&&o.it==='torch'?(o.life||T.torchLife):0;if(i===sel){p.lit=false;p.tt=9;}}else{const A=SL.arr(a);if(a==='other'&&cli()){const cid=cidOf(A);if(cid){const old=A[i];netSend('slot',[cid,i,o?[o.it,o.n,o.life||0]:0,old?[old.it,old.n]:0]);pendC[cid]=time+.9;}}A[i]=o?{it:o.it,n:o.n,life:o.life||0}:null;}}};
 function putInto(a,o){const L=SL.len(a);if(STACK[o.it])for(let i=0;i<L;i++){const q=SL.get(a,i);if(q&&q.it===o.it){q.n+=o.n;SL.set(a,i,q);return true;}}
   for(let i=0;i<L;i++)if(!SL.get(a,i)){SL.set(a,i,o);return true;}return false;}
+// Mehrere Ziele: erst auf einen vorhandenen Stapel in irgendeinem Ziel, dann in den ersten freien Platz
+function putAny(D,o){if(STACK[o.it])for(const a of D){const L=SL.len(a);for(let i=0;i<L;i++){const q=SL.get(a,i);if(q&&q.it===o.it){q.n+=o.n;SL.set(a,i,q);return true;}}}
+  for(const a of D)if(putInto(a,o))return true;return false;}
 function curSlot(){if(ua==='c')return ur===0?['hot',uc]:ur===1?['bag',uc]:ur===2?['bag',5+uc]:['eq',uc];if(ua==='o'){const i=ur*3+uc;return i<uiOther.length?['other',i]:null;}return null;}
 function uiMove(){const c=curSlot();if(!c||c[0]==='eq'||uiHeld)return;const o=SL.get(c[0],c[1]);if(!o)return;
   const dests=c[0]==='other'?['hot','bag']:uiOther&&!uiOther.takeOnly?['other']:[c[0]==='hot'?'bag':'hot'];
-  for(const d of dests)if(putInto(d,o)){SL.set(c[0],c[1],null);if(c[0]==='other'&&uiOther.takeOnly)gain(o.it,o.n);rumble(30,.2);return;}}
+  if(putAny(dests,o)){SL.set(c[0],c[1],null);if(c[0]==='other'&&uiOther.takeOnly)gain(o.it,o.n);rumble(30,.2);}}
 // X nimmt das Ding an den Cursor, noch einmal X legt es am gewählten Platz ab oder tauscht.
 function uiTake(){const c=curSlot();if(!c||c[0]==='eq')return;
   if(uiHeld){if(c[0]==='other'&&uiOther.takeOnly)return;const b=SL.get(c[0],c[1]);
@@ -533,7 +548,7 @@ function uiSplit(){const c=curSlot();if(!c||c[0]==='eq')return;const b=SL.get(c[
     SL.set(c[0],c[1],{it:uiHeld.it,n:(b?b.n:0)+1,life:0});if(--uiHeld.n<=0)uiHeld=null;}
   else{if(!b)return;if(!STACK[b.it]||b.n<2){uiTake();return;}const h=Math.floor(b.n/2);b.n-=h;SL.set(c[0],c[1],b);uiHeld={it:b.it,n:h,life:0};if(c[0]==='other'&&uiOther.takeOnly)gain(b.it,h);}
   rumble(30,.2);}
-function uiClose(){if(uiHeld){if(!putInto('hot',uiHeld)&&!putInto('bag',uiHeld)){if(cli())netSend('drop',[uiHeld.it,uiHeld.n,Math.round(p.x),Math.round(p.y),uiHeld.life||0]);else for(let i=0;i<uiHeld.n;i++)drops.push({id:++WID,x:p.x+(Math.random()-.5)*10,y:p.y-10,vx:(Math.random()-.5)*40,vy:-40,it:uiHeld.it,t:0,cave:p.y>GROUND+2});}uiHeld=null;}
+function uiClose(){if(uiHeld){if(!putAny(['hot','bag'],uiHeld)){if(cli())netSend('drop',[uiHeld.it,uiHeld.n,Math.round(p.x),Math.round(p.y),uiHeld.life||0]);else for(let i=0;i<uiHeld.n;i++)drops.push({id:++WID,x:p.x+(Math.random()-.5)*10,y:p.y-10,vx:(Math.random()-.5)*40,vy:-40,it:uiHeld.it,t:0,cave:p.y>GROUND+2});}uiHeld=null;}
   for(const c of corpses)if(!c.sink&&!c.loot.some(q=>q))c.sink=.001;uiOther=null;copen=false;vopen=false;}
 function uiNav(dx,dy){
   if(ua==='k'){if(dy)ccur=(ccur+dy+RECIPES.length)%RECIPES.length;if(dx>0){ua='c';uc=0;ur=1;}return;}
@@ -561,15 +576,15 @@ function oid(o){if(!o.id)o.id=++WID;return o.id;}
 function grant(k,it,n,life,fl){grOut.push([++grId,k,it,n,life|0,fl|0]);if(grOut.length>24)grOut.shift();}
 function recvGrant(it,n,life,fl){if(it==='torch'&&fl){if(takeTorch(fl===2,life))return;}else if(WEAPON[it]){const k=give(it,1);if(k>=0){setSel(k);return;}}else if(giveAny(it,n)){gain(it,n);return;}
   netSend('drop',[it,n,Math.round(p.x),Math.round(p.y),life|0]);}
-function cidOf(a){if(!a)return null;if(a===vinv)return'v';if(a===house.table)return't';const i=bcamps.findIndex(c=>c.chest===a);if(i>=0)return'c'+i;return a.lid?'l'+a.lid:null;}
-function cidArr(c){c=String(c);if(c==='v')return vinv;if(c==='t')return house.table;if(c[0]==='c'){const b=bcamps[+c.slice(1)];return b?b.chest:null;}if(c[0]==='l'){const k=+c.slice(1),co=corpses.find(q=>q.loot&&q.loot.lid===k);return co?co.loot:null;}return null;}
+function cidOf(a){if(!a)return null;if(a===vinv)return'v';{const hi=HOUSES.findIndex(h=>h.table===a);if(hi>=0)return't'+hi;}const i=bcamps.findIndex(c=>c.chest===a);if(i>=0)return'c'+i;return a.lid?'l'+a.lid:null;}
+function cidArr(c){c=String(c);if(c==='v')return vinv;if(c[0]==='t'){const h=HOUSES[+c.slice(1)||0];return h?h.table:null;}if(c[0]==='c'){const b=bcamps[+c.slice(1)];return b?b.chest:null;}if(c[0]==='l'){const k=+c.slice(1),co=corpses.find(q=>q.loot&&q.loot.lid===k);return co?co.loot:null;}return null;}
 const pk=a=>a.map(q=>q?[q.it,q.n,Math.round(q.life||0)]:0);
 function syncArr(a,src){if(!a||!Array.isArray(src))return;a.length=src.length;for(let i=0;i<src.length;i++){const q=src[i];a[i]=Array.isArray(q)?{it:String(q[0]),n:q[1]|0,life:+q[2]||0}:null;}}
 function worldState(){const o={it:items.map(q=>[oid(q),q.x,q.y,q.it,q.n||1,q.own||0]),dr:drops.slice(0,30).map(d=>[oid(d),Math.round(d.x),Math.round(d.y),d.it]),co:coals.map(c=>[oid(c),c.x,c.y]),
     pt:placed.map(t=>[oid(t),t.x,t.y,t.lit?1:0,Math.round(t.life||0)]),cm:camps.filter(c=>c.life<1e8).map(c=>[oid(c),c.kind,c.x,c.y,Math.round(c.life||0)]),
-    cs:corpses.map(c=>[oid(c),c.x,c.sink?1:0,c.loot&&c.loot.lid||0]),lt:{},ct:{v:pk(vinv),t:pk(house.table)},
-    de:deer.map(d=>[oid(d),Math.round(d.x),d.face,d.st==='flee'?1:0,d.k,d.flash>0?1:0,Math.round(d.t*10)]),or:ores.map(r=>Math.max(0,Math.ceil(r.hp))),ro:roots.map(r=>[r.x,r.lv,Math.round(r.seed)]),bw:bcamps.map(c=>c.awake?1:c.sleep?2:0),hg:[Math.round(house.pw),house.gen]};
-  bcamps.forEach((c,i)=>{o.ct['c'+i]=pk(c.chest);});for(const c of corpses)if(c.loot&&c.loot.lid&&!o.lt[c.loot.lid])o.lt[c.loot.lid]=pk(c.loot);return o;}
+    cs:corpses.map(c=>[oid(c),c.x,c.sink?1:0,c.loot&&c.loot.lid||0]),lt:{},ct:{v:pk(vinv)},
+    de:deer.map(d=>[oid(d),Math.round(d.x),d.face,d.st==='flee'?1:0,d.k,d.flash>0?1:0,Math.round(d.t*10)]),or:ores.map(r=>Math.max(0,Math.ceil(r.hp))),ro:roots.map(r=>[r.x,r.lv,Math.round(r.seed)]),bw:bcamps.map(c=>c.awake?1:c.sleep?2:0),hg:HOUSES.map(h=>[Math.round(h.pw),h.gen])};
+  bcamps.forEach((c,i)=>{o.ct['c'+i]=pk(c.chest);});HOUSES.forEach((h,i)=>{o.ct['t'+i]=pk(h.table);});for(const c of corpses)if(c.loot&&c.loot.lid&&!o.lt[c.loot.lid])o.lt[c.loot.lid]=pk(c.loot);return o;}
 function applyWS(w){try{
   items=w.it.map(a=>({id:a[0],x:a[1],y:a[2],it:String(a[3]),n:a[4]|0,own:a[5]||null}));
   {const od={};for(const d of drops)od[d.id]=d;drops=w.dr.map(a=>{const d=od[a[0]]||{id:a[0],x:a[1],y:a[2],it:String(a[3]),t:1,vx:0,vy:0};d.tx=a[1];d.ty=a[2];return d;});}
@@ -581,7 +596,7 @@ function applyWS(w){try{
   {const od={};for(const d of deer)od[d.id]=d;deer=w.de.map(a=>{const d=od[a[0]]||{id:a[0],x:a[1],hp:3,ph:0,flash:0};d.tx=a[1];d.face=a[2]<0?-1:1;d.st=a[3]?'flee':'graze';d.k=+a[4]||1;if(a[5])d.flash=.08;d.t=(a[6]||0)/10;return d;});}
   w.or.forEach((h,i)=>{const o=ores[i];if(o&&h<o.hp){o.hp=h;o.shake=.2;if(h<=0)o.dead=true;}});
   if(Array.isArray(w.ro)){const old=roots;roots=w.ro.map(a=>{const o=old.find(q=>q.seed===a[2]&&Math.abs(q.x-a[0])<40);return{x:a[0],lv:a[1],seed:a[2],g:o?o.g:0};});}
-  if(w.hg){house.pw=+w.hg[0]||0;house.gen=w.hg[1]|0;}
+  if(Array.isArray(w.hg))w.hg.forEach((a,i)=>{const h=HOUSES[i];if(h&&Array.isArray(a)){h.pw=+a[0]||0;h.gen=a[1]|0;}});
   w.bw.forEach((v,i)=>{const c=bcamps[i];if(!c)return;if(v===1)c.awake=true;c.sleep=v===2;});}catch(e){}}
 // Erz in der Hoehle: wie Baeume abbauen, gibt Rohmetall
 function hitOre(o,d,remote){if(o.dead)return;o.hp-=d;o.shake=.2;burst(o.x,o.y-6,6,'#c9d6e0',70,240,.35);burst(o.x,o.y-4,4,'#3a4452',50,240,.4);
@@ -611,35 +626,49 @@ function rng(q){return()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t
 function mkTree(x,r){return{x,hp:10,h:Math.round(30+r()*16),seed:r()*99,shake:0,dead:false};}
 // Editor: feste Testszene, in der alles möglich ist. Spiel: Welt aus dem Seed, Start im Labor.
 function genWorld(mode,seed){MODE=mode;SEED=seed;const r=rng(seed);trees=[];items=[];drops=[];
-  if(mode==='editor'){LEFT=640;WORLD=880;TANK=40;BARREL=176;RACK=236;HX=340;CAVES=[{x0:455,deep:90,ramp:180}];VMIN=-558;VMAX=-16;
+  if(mode==='editor'){LEFT=640;WORLD=880;TANK=40;BARREL=176;RACK=236;HOUSES=[mkHouse(340,1)];CAVES=[{x0:455,deep:90,ramp:180}];VMIN=-558;VMAX=-16;
     boxes=[{x:112,type:'w',shake:0,label:'Spawn 1 Wanderer'},{x:86,type:'s',shake:0,label:'Spawn 1 Stalker'},{x:136,type:'b',shake:0,label:'Spawn 1 Bandit'}];
     for(const x of [-120,-400,-455,-600])trees.push(mkTree(x,r));}
-  else{LEFT=20;WORLD=5600;TANK=60;BARREL=Math.round(1100+r()*240);RACK=BARREL+60;HX=Math.round(1800+r()*380);VMIN=250;
+  else{LEFT=20;WORLD=5600;TANK=60;BARREL=Math.round(1100+r()*240);RACK=BARREL+60;VMIN=250;
     // Drei Hoehlen bis zum ersten Checkpoint, die mittlere ist tiefer und hat einen Schacht in eine zweite Kammer
-    CAVES=[{x0:Math.round(2330+r()*120),deep:90,ramp:180},{x0:0,deep:125,ramp:230,drop:70,dlen:170},{x0:0,deep:80,ramp:170}];
+    // Jede Hoehle wuerfelt: Felsdom mit Durchgang oder offenes Loch mit Brocken; langer Abgang, steiler Abgang oder senkrechter Schacht
+    const kind=()=>{const q=r();return q<.4?{ramp:Math.round(150+r()*90)}:q<.75?{ramp:Math.round(70+r()*50)}:{ramp:40,shaft:1};};
+    CAVES=[Object.assign({x0:Math.round(2330+r()*120),deep:90,open:r()<.5},kind()),Object.assign({x0:0,deep:125,drop:70,dlen:170,open:r()<.5},kind()),Object.assign({x0:0,deep:80,open:r()<.5},kind())];
+    if(CAVES.every(c=>c.open===CAVES[0].open))CAVES[2].open=!CAVES[0].open;
     CAVES[1].x0=Math.round(caveEnd(CAVES[0])+420+r()*120);CAVES[2].x0=Math.round(caveEnd(CAVES[1])+260+r()*100);
     const nearCave=(x,a,b)=>CAVES.some(c=>x>c.x0-a&&x<caveEnd(c)+b);VMAX=WORLD-150;boxes=[];
+    // Banditenlager stehen fest an den Hoehlen, alles andere weicht ihnen aus
+    bcamps=[{x:Math.round(caveEnd(CAVES[0])+130+r()*60),n:2},{x:Math.round(Math.max(caveEnd(CAVES[2])+120,WORLD-760-r()*140)),n:3}];
+    const ov=(a,b,c,d)=>a<d&&b>c,nearCamp=x=>bcamps.some(c=>ov(x,x,c.x-70,c.x+130)),blocked=(a,b)=>CAVES.some(c=>ov(a,b,c.x0-40,caveEnd(c)+45))||bcamps.some(c=>ov(a,b,c.x-70,c.x+130))||ov(a,b,BARREL-60,RACK+40)||HOUSES.some(h=>ov(a,b,h.x-HL-60,h.x+136));
+    // Haeuser: verstreute Gruppen mit 1 bis 3 Haeusern, manche mit ein paar Baeumen daneben
+    HOUSES=[];const sites=[];
+    const site=(x0,x1)=>{for(let k=0;k<30;k++){const n=r()<.5?1:r()<.6?2:3,gap=Math.round(150+r()*26),x=Math.round(x0+r()*(x1-x0)),a=x-HL-10,b=x+(n-1)*gap+86;if(b>WORLD-200||blocked(a,b))continue;
+        const g=[];for(let i=0;i<n;i++){const q=r(),h=mkHouse(x+i*gap,q<.35?0:q<.55?2:1);HOUSES.push(h);g.push(h);}sites.push({a,b,trees:r()<.55});return g;}return null;};
+    site(1700,2150);if(r()<.5)site(600,1100);site(3000,WORLD-400);if(r()<.4)site(3000,WORLD-400);
+    if(!HOUSES.length)HOUSES.push(mkHouse(1900,1));HOUSES.sort((a,b)=>a.x-b.x);
+    for(const st of sites)if(st.trees){const L=r()<.5;let tx=L?st.a-14:st.b+10;for(let i=0,n=2+Math.floor(r()*3);i<n;i++){if(!nearCave(tx,40,45)&&!nearCamp(tx)&&!ov(tx,tx,BARREL-60,RACK+40)&&!nearHouse(tx,4))trees.push(mkTree(Math.round(tx),r));tx+=(L?-1:1)*(14+r()*20);}}
+    // Waeldchen: ein paar dichte Baumgruppen
+    for(let gi=0,gn=2+Math.floor(r()*2);gi<gn;gi++)for(let k=0;k<40;k++){const n=4+Math.floor(r()*4),x=Math.round(500+r()*(WORLD-900)),w=n*26;if(blocked(x,x+w))continue;let tx=x;for(let i=0;i<n;i++){trees.push(mkTree(Math.round(tx),r));tx+=14+r()*22;}break;}
     items.push({x:TANK+36,y:GROUND,it:'crowbar'});
-    for(let i=0;i<9;i++){const ix=Math.round(360+r()*(WORLD-560));if(Math.abs(ix-HX)<70||nearCave(ix,30,35))continue;items.push({x:ix,y:GROUND,it:'fiber',n:1});}
-    let x=340;while(x<WORLD-260){x+=260+r()*560;if(Math.abs(x-BARREL)<50||Math.abs(x-RACK)<30||Math.abs(x-HX)<84||nearCave(x,40,45))continue;trees.push(mkTree(Math.round(x),r));}}
-  bcamps=[];ores=[];
+    for(let i=0;i<9;i++){const ix=Math.round(360+r()*(WORLD-560));if(nearHouse(ix,20)||nearCave(ix,30,35))continue;items.push({x:ix,y:GROUND,it:'fiber',n:1});}
+    let x=340;while(x<WORLD-260){x+=260+r()*560;if(Math.abs(x-BARREL)<50||Math.abs(x-RACK)<30||nearHouse(x,30)||nearCave(x,40,45))continue;trees.push(mkTree(Math.round(x),r));}}
+  if(mode==='editor')bcamps=[];ores=[];
   for(const c of CAVES){useCave(c);const L=[LOWX-24];if(DROP)L.push(CEND-22);for(const x of L)ores.push({x:Math.round(x),y:Math.round(lowY(x)),hp:8,shake:0,dead:false});}
   useCave(CAVES[0]);
-  if(mode!=='editor'){bcamps=[{x:Math.round(caveEnd(CAVES[0])+130+r()*60),n:2},{x:Math.round(Math.max(caveEnd(CAVES[2])+120,WORLD-760-r()*140)),n:3}];const far=x=>bcamps.every(c=>x<c.x-70||x>c.x+130);trees=trees.filter(t=>far(t.x));items=items.filter(i=>far(i.x));}
-  // Nicht jedes Haus hat einen Generator, manche sind kaputt
-  if(mode==='editor')house.gen=1;else{const g=r();house.gen=g<.35?0:g<.55?2:1;}}
+  useHouse(HOUSES[0]);
+  if(mode!=='editor'){const far=x=>bcamps.every(c=>x<c.x-70||x>c.x+130);trees=trees.filter(t=>far(t.x));items=items.filter(i=>far(i.x));}}
 // Generator vor dem Haus: kaputt = mit 2 Rohmetall reparieren, sonst Kohle aus der Hand einfuellen
 const GEN_DX=64;
 function genUse(){const gx=HX+GEN_DX,say=m=>{house.msg=m;house.msgT=1.8;rumble(30,.2);};
-  if(house.gen===2){if(countMat('metal')<2)return say('Needs 2 raw metal');useMat('metal',2);spend('metal',2);if(cli())netSend('genr',1);house.gen=1;rumble(70,.5);burst(gx,GROUND-8,10,'#c9d6e0',50,-40,.4);return;}
+  if(house.gen===2){if(countMat('metal')<2)return say('Needs 2 raw metal');useMat('metal',2);spend('metal',2);if(cli())netSend('genr',HOUSES.indexOf(house));house.gen=1;rumble(70,.5);burst(gx,GROUND-8,10,'#c9d6e0',50,-40,.4);return;}
   const h=held();if(h!=='coal')return say(house.pow?'Running · Fill in coal':'Needs coal');if(house.pw>=GEN_MAX-GEN_COAL*.5)return say('Generator is full');
-  if(cli())netSend('genf',GEN_COAL);spend(h,1);if(--hn[sel]<=0)inv[sel]=null;house.pw=Math.min(GEN_MAX,house.pw+GEN_COAL);rumble(40,.3);burst(gx,GROUND-10,8,'#ffc46b',40,-30,.4);}
+  if(cli())netSend('genf',HOUSES.indexOf(house));spend(h,1);if(--hn[sel]<=0)inv[sel]=null;house.pw=Math.min(GEN_MAX,house.pw+GEN_COAL);rumble(40,.3);burst(gx,GROUND-10,8,'#ffc46b',40,-30,.4);}
 function repairVeh(){if(veh.parts>=6)return;if(countMat('metal')<1){veh.msg='Needs 1 raw metal';veh.msgT=1.8;rumble(30,.2);return;}useMat('metal',1);spend('metal',1);if(netOn&&!isHost)netSend('rep',1);else veh.parts++;rumble(70,.5);burst(veh.x+6,GROUND-22,10,'#c9d6e0',50,-40,.4);}
 function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
   if(!ed&&!netOn&&!resetScene.keep)genWorld('game',(Math.random()*1e9)|0);
   if(fresh)for(const t of trees){t.hp=10;t.dead=false;t.shake=0;}drops=[];
   Object.assign(p,{x:TANK+18,y:GROUND,vx:0,vy:0,face:1,onGround:true,st:'idle',t:0,combo:0,hp:5,torch:false,lit:false,tt:9,drop:0,up:false,inside:false,temp:.56,cold:0,food:1,sta:1,staW:0,tired:false,back:false,swapped:0,inv:0,coy:0,jbuf:0,abuf:0,rbuf:0,rollCd:0,rdir:1,ph:0,ins:0,hitSet:new Set()});
-  enemies=[];parts=[];fp=[];rack.n=3;hl=[0,0,0,0,0];camps=[];if(fresh){house.pw=ed?600:0;house.sw=true;}house.msgT=0;corpses=[];roots=[];deer=[];deerT=6;copen=false;bandT=70;house.table=[{it:'fiber',n:1,life:0},{it:'bandage',n:1,life:0}];house.table.takeOnly=true;coals=[];coalT=2;cont=null;vopen=false;vcur=0;sel=0;placed=[];vehHold=0;insT=10;
+  enemies=[];parts=[];fp=[];rack.n=3;hl=[0,0,0,0,0];camps=[];corpses=[];roots=[];deer=[];deerT=6;copen=false;bandT=70;{const lr=rng(SEED+11),LT=['fiber','fiber','bandage','ration','wood','coal','coal','metal'];HOUSES.forEach((h,i)=>{if(fresh){h.pw=ed?600:0;h.sw=true;}h.msgT=0;h.table=i===0?[{it:'fiber',n:1,life:0},{it:'bandage',n:1,life:0}]:[];if(i)for(let k=0,n=1+Math.floor(lr()*3);k<n;k++){const it=LT[Math.floor(lr()*LT.length)];h.table.push({it,n:it==='bandage'||it==='ration'||it==='metal'?1:1+Math.floor(lr()*2),life:0});}h.table.takeOnly=true;});useHouse(houseNear(p.x));}coals=[];coalT=2;cont=null;vopen=false;vcur=0;sel=0;placed=[];vehHold=0;insT=10;
   spawnCoal();spawnCoal();
   if(ed){hn=[1,0,0,0,0];inv=['sword',null,null,null,null];bag=[{it:'wood',n:4},{it:'metal',n:2},{it:'bio',n:3},{it:'fiber',n:2},{it:'escrap',n:1},{it:'coal',n:3},null,null,null,null];
     Object.assign(veh,{x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60});vinv=[{it:'coal',n:3},{it:'torch',n:1},null,null,null,null];}
@@ -682,7 +711,7 @@ function snapshot(){const o={v:1,mode:MODE,seed:SEED,tod:+T.tod.toFixed(4),pl:sn
   o.veh={x:Math.round(veh.x),on:!!veh.on,dir:veh.dir,fire:!!veh.fire,fuel:Math.round(veh.fuel),parts:veh.parts};o.vinv=cp(vinv);o.tr=trees.map(t=>Math.max(0,Math.ceil(t.hp)));o.it=items.map(i=>[i.x,i.y,i.it,i.n||1]);o.co=coals.map(c=>[c.x,c.y]);
   o.pt=placed.map(t=>[t.x,t.y,t.lit?1:0,Math.round(t.life||0)]);o.cm=camps.filter(c=>c.life<1e8).map(c=>[c.kind,c.x,c.y,Math.round(c.life||0)]);o.cs=corpses.filter(c=>!c.sink).map(c=>[c.x,cp(c.loot)]);
   o.bc=bcamps.map(c=>[c.awake?1:0,cp(c.chest)]);o.en=enemies.filter(e=>e.st!=='dead').map(e=>[e.type,Math.round(e.x),Math.round(e.y),e.st==='sit'?'sit':e.type==='a'?'idle':'walk',e.hp,e.carry?1:0,e.sw?1:0,e.fem?1:0,e.camp?bcamps.indexOf(e.camp):-1]);
-  o.or=ores.map(r=>r.hp);o.ro=roots.map(r=>[r.x,r.lv,Math.round(r.seed)]);o.tb=cp(house.table);o.hl=house.sw?1:0;o.hg=[Math.round(house.pw),house.gen];o.rk=rack.n;o.bt=Math.round(bandT);return o;}
+  o.or=ores.map(r=>r.hp);o.ro=roots.map(r=>[r.x,r.lv,Math.round(r.seed)]);o.tbs=HOUSES.map(h=>cp(h.table));o.hl=HOUSES.map(h=>h.sw?1:0);o.hg=HOUSES.map(h=>[Math.round(h.pw),h.gen]);o.rk=rack.n;o.bt=Math.round(bandT);return o;}
 function applyPlayer(d){if(!d)return;p.x=d.x;p.y=d.inside?GROUND:d.y;p.hp=d.hp;p.ins=d.ins;p.food=d.food;p.temp=d.temp;p.face=d.face;p.inside=!!d.inside;p.up=!!d.up;p.lit=!!d.lit;
   inv=d.inv.slice(0,5);hn=d.hn.slice(0,5);hl=d.hl.slice(0,5);sel=clamp(d.sel|0,0,4);bag=cp(d.bag);if(d.st){stats.kills=d.st.kills||{};stats.got=d.st.got||{};stats.used=d.st.used||{};stats.t=+d.st.t||0;}if(p.hp<=0)p.hp=1;p.st='idle';p.t=0;p.vx=0;p.vy=0;}
 function restore(o){if(!o||o.v!==1||(o.mode!=='game'&&o.mode!=='editor'))return false;restoring=true;
@@ -691,7 +720,7 @@ function restore(o){if(!o||o.v!==1||(o.mode!=='game'&&o.mode!=='editor'))return 
       camps=camps.filter(c=>c.life>=1e8).concat(o.cm.map(a=>({kind:a[0],x:a[1],y:a[2],life:a[3]})));corpses=o.cs.map(a=>{const c={id:++WID,x:a[0]};c.loot=cp(a[1]);c.loot.corpse=c;c.loot.takeOnly=true;c.loot.lid=++WID;return c;});
       o.bc.forEach((a,i)=>{const c=bcamps[i];if(!c)return;c.awake=!!a[0];const ch=cp(a[1]);ch.takeOnly=true;ch.at=c.chest.at;c.chest=ch;});
       enemies=o.en.map(a=>({id:++enId,type:a[0],k:a[0]==='s'?1.15:a[0]==='w'?.75:1,x:a[1],y:a[2],vx:0,face:-1,st:a[3],t:0,hp:a[4],carry:!!a[5],sw:!!a[6],fem:!!a[7],camp:a[8]>=0?bcamps[a[8]]:null,seed:Math.random()*90,flash:0,hit:false,ph:Math.random()*6,eyes:null,cd:1,len:0,dx:-1,dy:0,ax:0,ay:0,mx:0,my:0,tx:0,ty:0})).filter(e=>e.st!=='sit'||e.camp);
-      if(o.ro)roots=o.ro.map(a=>({x:a[0],lv:a[1],seed:a[2],g:a[1]}));if(o.or)o.or.forEach((h,i)=>{if(ores[i]){ores[i].hp=h;ores[i].dead=h<=0;}});const tb=cp(o.tb);tb.takeOnly=true;house.table=tb;house.sw=!!o.hl;if(o.hg){house.pw=+o.hg[0]||0;house.gen=o.hg[1]|0;}rack.n=o.rk|0;bandT=+o.bt||60;}
+      if(o.ro)roots=o.ro.map(a=>({x:a[0],lv:a[1],seed:a[2],g:a[1]}));if(o.or)o.or.forEach((h,i)=>{if(ores[i]){ores[i].hp=h;ores[i].dead=h<=0;}});if(Array.isArray(o.tbs))HOUSES.forEach((h,i)=>{const tb=cp(o.tbs[i]||[]);tb.takeOnly=true;h.table=tb;h.sw=!!(o.hl&&o.hl[i]);const g=o.hg&&o.hg[i];if(Array.isArray(g)){h.pw=+g[0]||0;h.gen=g[1]|0;}});rack.n=o.rk|0;bandT=+o.bt||60;}
     applyPlayer(o.pl);camX=clamp(p.x-W/2,-LEFT,WW()-W);restoring=false;return true;}catch(e){restoring=false;return false;}}
 function autoSave(dt){saveT-=dt;if(saveT>0||inMenu||restoring)return;saveT=2;try{if(ended){localStorage.removeItem(SAVEK);return;}if(p.st==='dead')return;
     if(netOn){sessionStorage.setItem(NETK,JSON.stringify({code:netCode,host:isHost?1:0,name:netName,pl:snapPlayer()}));return;}
@@ -717,7 +746,7 @@ function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corps
   drops=drops.filter(d=>!d.gone);}
 // Wahnsinn: steigt im Spiel von selbst, nachts schneller, am Licht langsamer. Ab 25 kommen Kreaturen, ab 50 auch Stalker.
 function stepInsanity(dt){if(p.st==='dead')return;
-  if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<56)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange);
+  if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<84)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange);
     p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+nightAmt())*(lit?.75:1));}
   if(netOn&&!isHost)return;
   const P=players().filter(q=>q.alive),n=Math.max(1,P.length);if(!P.length)return;
@@ -826,7 +855,7 @@ function stepTemp(dt){
   const fd=Math.abs(p.x-BARREL),fr=T.healRange*1.6;if(!p.inside&&fd<fr)tg+=.4*(1-fd/fr);
   if(!p.inside)for(const c of camps){const d=Math.abs(c.x-p.x);if(Math.abs(c.y-p.y)>24)continue;if(c.kind==='fire'&&d<fr)tg+=.36*(1-d/fr);else if(c.kind==='tent'&&d<16)tg+=.24;}
   if(held()==='torch'&&p.lit)tg+=.08;
-  {const dv=Math.abs(p.x-(veh.x-16));if(veh.fire&&!p.inside&&dv<56)tg+=.26*(1-dv/56);}
+  {const dv=Math.abs(p.x-(veh.x-16));if(veh.fire&&!p.inside&&dv<84)tg+=.26*Math.min(1,(1-dv/84)*1.25);}
   for(const t of placed)if(t.lit&&Math.abs(t.x-p.x)<34&&Math.abs(t.y-p.y)<20){tg+=.14;break;}
   tg=clamp(tg,0,1);{const rt=T.tempRate*(cave&&tg<p.temp?.6:1);p.temp+=clamp(tg-p.temp,-rt*dt,rt*dt);}
   if(p.temp<.25){p.cold+=dt/lerp(T.coldHit,T.coldHit*.22,1-p.temp/.25);
@@ -892,7 +921,7 @@ function stepPlayer(dt){
   if(p.st==='door'){p.vx=0;if(!p.swapped&&p.t>.4){p.inside=!p.inside;p.swapped=1;}if(p.t>.75){p.st='idle';p.swapped=0;}}
   if(p.st==='roll'){p.vx=p.rdir*T.rollSpeed*(1-.5*p.t/T.rollTime);if(p.onGround&&!p.inside&&Math.random()<dt*40)parts.push({x:p.x-p.rdir*3,y:p.y-1,vx:-p.rdir*(10+Math.random()*30),vy:-14-Math.random()*22,g:160,life:.25+Math.random()*.2,col:p.y>GROUND+3?'#3a4452':'#f4f8fb'});if(p.t>=T.rollTime){p.st='idle';p.rollCd=.2;}}
   if(p.st==='atk'){
-    const k=p.combo,s=T.atkSpeed,w=AW[k]/s,a=AA[k]/s,r=AR[k]/s;
+    const k=p.combo,s=T.atkSpeed*(held()==='spear'?.72:1),w=AW[k]/s,a=AA[k]/s,r=AR[k]/s;
     {const sl=p.hp<=1?T.slow1:p.hp<=2?T.slow2:1,tg=I.x*(p.run?T.runSpeed:p.crouch?T.walkSpeed*.5:T.walkSpeed)*T.atkMove*sl,ac=T.accel*(p.onGround?1:.7)*dt;p.vx+=clamp(tg-p.vx,-ac,ac);}
     if(p.t>=w&&p.t<w+a)doHit();
     if(p.t>=w+a+r*.35){if(p.abuf>0&&k<2&&!p.tired)startAtk(k+1);else if(p.rbuf>0&&(p.onGround||!p.airRoll)&&p.rollCd<=0&&!p.tired)startRoll();}
@@ -909,7 +938,7 @@ function stepPlayer(dt){
   }
   if(p.climb){const c=p.climb;c.t+=dt;const u=Math.min(1,c.t/.5);p.vx=0;p.vy=0;p.x=lerp(c.x0,c.x1,u*u);p.y=lerp(GROUND,GROUND-TWH-1,u);p.face=1;if(u>=1||p.st==='hurt'||p.st==='dead')p.climb=null;}
   // Klettern in der Hoehle: nach dem Absprung Springen gedrueckt halten, kostet Ausdauer
-  {const lowC=!p.inside&&p.y>GROUND+3&&p.x>=FX&&p.x<=CEND,top=caveCeil(p.x)+23;
+  {const lowC=!p.inside&&p.y>GROUND+3&&p.x>=FX&&p.x<=CEND,top=CAVE&&CAVE.ent&&p.x<FX+CAVE.ent?GROUND-4:caveCeil(p.x)+23;
    if(!p.clb&&lowC&&I.jumpHeld&&!p.onGround&&p.vy>-60&&p.st==='idle'&&!p.tired&&p.sta>.02)p.clb=true;
    if(p.clb&&(!I.jumpHeld||!lowC||p.tired||p.st!=='idle'||(p.onGround&&p.vy>=0&&!I.jumpHeld)))p.clb=false;
    if(p.clb){p.sta=Math.max(0,p.sta-dt/T.climbTime);p.staW=.8;if(p.sta<=0){p.tired=true;pollInput.spr=false;p.clb=false;}
@@ -944,7 +973,7 @@ function swordAngle(){
 const PH0=[2.7,-.45,3.05],PH1=[-.45,2.7,-.75],RISE0=[3,-3,-11],RISE1=[-3,3,6];
 function atkPose(){
   if(p.st!=='atk')return null;
-  const k=p.combo,s=T.atkSpeed,w=AW[k]/s,a=AA[k]/s,r=AR[k]/s;
+  const k=p.combo,s=T.atkSpeed*(held()==='spear'?.72:1),w=AW[k]/s,a=AA[k]/s,r=AR[k]/s;
   const q=p.t<w?0:Math.min(1,(p.t-w)/a);
   return {k,e:1-(1-q)*(1-q),wu:Math.min(1,p.t/w),rc:p.t>w+a?Math.min(1,(p.t-w-a)/r):0,active:p.t>=w&&p.t<w+a+.09,fade:p.t>w+a?Math.max(0,1-(p.t-w-a)/.09):1};
 }
@@ -1075,7 +1104,7 @@ function stepEnemy(e,dt){if(e.type==='a'){stepArcher(e,dt);return;}
   }
   else if(e.st==='steal'){if(Math.abs(e.x-(veh.x+8))>16||veh.parts<=0){e.st='walk';e.t=0;}else{if(Math.random()<dt*14)parts.push({x:e.x+e.face*5,y:GROUND-18-Math.random()*6,vx:(Math.random()-.5)*40,vy:-20-Math.random()*30,g:160,life:.2+Math.random()*.2,col:'#c9d6e0'});
     if(e.t>1.6){veh.parts--;e.carry=true;e.fd=0;e.st='walk';e.t=0;veh.msg='A part was stolen';veh.msgT=2.5;rumble(120,.6);}}}
-  else if(e.st==='rec'){if(e.t>(e.type==='w'?1.5:.4)){e.st='walk';e.t=0;}}
+  else if(e.st==='rec'){if(e.t>(e.type==='w'?2.4:.4)){e.st='walk';e.t=0;}}
   else if(e.st==='aim'){
     if(e.t<T.sWind*.7){e.face=sgn(dx);e.ax=p.x;e.ay=p.y-11;}
     if(e.t>T.sWind){let ux=e.ax-e.mx,uy=e.ay-e.my;if(ux*e.face<8){ux=e.face;uy=.25;}const l=Math.hypot(ux,uy);e.dx=ux/l;e.dy=uy/l;e.st='lance';e.t=0;e.len=0;e.hit=false;}
@@ -1500,16 +1529,17 @@ function drawCaveInterior(a){
   ctx.fillStyle='#1b222c';ctx.fillRect(Math.round(camX)-6,GROUND+5,W+12,DEEP+DROP+90);ctx.fillRect(CX0-10,GROUND,CEND+22-CX0,DEEP+DROP+80);
   for(let sx=-6;sx<W+6;sx++){const wx=Math.round(camX)+sx;if(wx>=CX0-10&&wx<CEND+12)continue;ctx.fillStyle='#232c38';ctx.fillRect(wx,GROUND+3+Math.round(vnoise(wx*.13)*3),1,3);}
   // Halle über der Erde
-  for(let x=CX0;x<CX1;x++){const t=domeTop(x);if(t>=GROUND)continue;const ti=t+7+Math.round(vnoise(x*.15)*5);
+  const OPEN=CAVE&&CAVE.open,HW=OPEN?CAVE.hw:0;
+  if(!OPEN)for(let x=CX0;x<CX1;x++){const t=domeTop(x);if(t>=GROUND)continue;const ti=t+7+Math.round(vnoise(x*.15)*5);
     ctx.fillStyle='#3a4452';ctx.fillRect(x,t,1,GROUND-t);
     if(x>CX0+6&&x<CX1-7&&ti<GROUND){ctx.fillStyle='#2b3440';ctx.fillRect(x,ti,1,GROUND-ti);
       if(hash(x*.53)>.75){ctx.fillStyle='#343e4b';ctx.fillRect(x,ti+3+hash(x*4.1)*Math.max(1,GROUND-ti-9),1,4);}
       if(hash(x*.91)>.82){ctx.fillStyle='#3a4452';ctx.fillRect(x,ti,1,2+Math.floor(hash(x*2.3)*10));}}}
   // Ausgänge: von innen sieht man das Licht von draußen
-  {const out=mix([198,210,220],[14,18,28],nightAmt()),sn=mix([228,235,240],[30,38,50],nightAmt());for(const ax of [CX0+10,CX1-62]){const MW=52,MH=58;for(let i=0;i<MW;i++){const x=ax+i,u=(i-MW/2+.5)/(MW/2)+(vnoise(x*.19+ax)-.5)*.22,mx=GROUND-domeTop(x)-5;if(mx<2||u*u>=1)continue;
+  {const out=mix([198,210,220],[14,18,28],nightAmt()),sn=mix([228,235,240],[30,38,50],nightAmt());for(const ax of OPEN?[]:[CX0+10,CX1-62]){const MW=52,MH=58;for(let i=0;i<MW;i++){const x=ax+i,u=(i-MW/2+.5)/(MW/2)+(vnoise(x*.19+ax)-.5)*.22,mx=GROUND-domeTop(x)-5;if(mx<2||u*u>=1)continue;
       const hh=Math.min(mx,Math.round(MH*Math.pow(1-u*u*u*u,.5)*(.74+vnoise(x*.33+ax*.7)*.36))-(hash(x*1.7+ax)>.78?2+Math.floor(hash(x*3.1)*5):0));if(hh<2)continue;ctx.fillStyle=out;ctx.fillRect(x,GROUND-hh,1,hh);ctx.fillStyle=sn;ctx.fillRect(x,GROUND-3,1,3);}}}
   // Abgang und untere Kammer: Eis und Metall nehmen nach unten zu
-  for(let x=FX;x<=CEND;x++){const ly=Math.round(lowY(x)),cy=Math.round(caveCeil(x)),dep=Math.min(1,(ly-GROUND)/(DEEP+DROP*.5));if(ly-cy<1)continue;
+  for(let x=FX;x<=CEND;x++){const ly=Math.round(lowY(x)),cy=OPEN&&x<FX+HW?GROUND:Math.round(caveCeil(x)),dep=Math.min(1,(ly-GROUND)/(DEEP+DROP*.5));if(ly-cy<1)continue;
     ctx.fillStyle='#0c1016';ctx.fillRect(x,cy,1,ly-cy);
     if(hash(x*.47)>.78){ctx.fillStyle='#11161d';ctx.fillRect(x,cy+2+hash(x*3.7)*Math.max(1,ly-cy-6),1,3);}
     ctx.fillStyle='#2c3644';ctx.fillRect(x,ly,1,1);ctx.fillStyle='#232c38';ctx.fillRect(x,ly+1,1,2);
@@ -1524,12 +1554,24 @@ function drawCaveInterior(a){
     ctx.fillStyle='#8fb0d8';ctx.fillRect(a<b?ex-1:ex-1,top,3,1);}
   drawCrystals();
   // obere Ebene: gewachsener Steinboden, unter dem es weitergeht
-  for(let x=CX0;x<CX1;x++){ctx.fillStyle='#2c3644';ctx.fillRect(x,GROUND,1,1);
+  for(let x=CX0;x<CX1;x++){if(OPEN&&x>=FX&&x<FX+HW)continue;ctx.fillStyle='#2c3644';ctx.fillRect(x,GROUND,1,1);
     if(x>=FX){ctx.fillStyle='#1b222c';ctx.fillRect(x,GROUND+1,1,2+Math.round(vnoise(x*.4)*2));if(hash(x*.61)>.9)ctx.fillRect(x,GROUND+3,1,2+Math.floor(hash(x*2.7)*4));}}
   ctx.globalAlpha=1;
 }
+// Offene Hoehle von aussen: Loch im Boden mit sichtbarem Abgang, ringsum ein paar Felsbrocken
+function drawCavePit(){const c=CAVE,G=GROUND,r=rng(c.x0*3+5);
+  for(let x=FX-1;x<FX+c.hw;x++){const ly=Math.min(Math.round(lowY(x)),G+60);ctx.fillStyle='#0c1016';ctx.fillRect(x,G-1,1,ly-G+1);
+    ctx.fillStyle='#2c3644';ctx.fillRect(x,ly,1,1);ctx.fillStyle='#232c38';ctx.fillRect(x,ly+1,1,2);
+    if(hash(x*1.3)>.6){ctx.fillStyle='#cfdbe5';ctx.fillRect(x,ly-1,1,1);}}
+  // Felswand hinten im Loch und Fels unter dem Rand
+  {const e=FX+c.hw,ly=Math.min(Math.round(lowY(e)),G+60);ctx.fillStyle='#2c3644';ctx.fillRect(e-3,G-1,3,ly-G+1);ctx.fillStyle='#39434f';ctx.fillRect(e-1,G-1,1,ly-G+1);
+    for(let yy=G+3;yy<ly-2;yy+=4+Math.floor(hash(yy*1.7)*4)){ctx.fillStyle='#465468';ctx.fillRect(e-3,yy,2,1);}}
+  for(let x=FX-1;x<FX+c.hw-3;x++){const ly=Math.round(lowY(x));ctx.fillStyle='#1b222c';ctx.fillRect(x,G-1,1,Math.min(3,ly-G+1));}
+  const rocks=[[FX-3-11,11,8],[FX+c.hw,13,9]];for(let k=0;k<5;k++){const L=k%2===0,w=4+Math.round(r()*9),h=3+Math.round(r()*(w>8?7:4));rocks.push([L?FX-6-w-Math.round(r()*46):FX+c.hw+2+Math.round(r()*50),w,h]);}
+  for(const q of rocks){ctx.fillStyle='#39434f';ctx.fillRect(q[0],G-q[2],q[1],q[2]);ctx.fillStyle='#2a333e';ctx.fillRect(q[0]+q[1]-1,G-q[2]+1,1,q[2]-1);ctx.fillRect(q[0],G-1,q[1],1);
+    ctx.fillStyle='#e4ebf0';ctx.fillRect(q[0]+1,G-q[2]-1,q[1]-2,1);ctx.fillRect(q[0],G-q[2],Math.max(1,q[1]-3),1);}}
 function drawCaveExterior(a){
-  if(a<=.01)return;ctx.globalAlpha=a;
+  if(a<=.01||CAVE.open)return;ctx.globalAlpha=a;
   for(let x=CX0;x<CX1;x++){const t=domeTop(x);if(t>=GROUND)continue;const h=GROUND-t,lee=domeTop(x+5)>t+1;
     ctx.fillStyle=lee?'#333d49':'#434e5b';ctx.fillRect(x,t,1,h);
     // schräge Schichten und Risse
@@ -1552,7 +1594,7 @@ function drawCaveExterior(a){
   ctx.globalAlpha=1;
 }
 function stepVehicle(dt){if(veh.parts===undefined)veh.parts=6;
-  veh.msgT=Math.max(0,(veh.msgT||0)-dt);house.msgT=Math.max(0,house.msgT-dt);
+  veh.msgT=Math.max(0,(veh.msgT||0)-dt);for(const h of HOUSES)h.msgT=Math.max(0,h.msgT-dt);
   if(veh.fire){veh.fuel=Math.max(0,veh.fuel-dt*(veh.on&&veh.fast?2:1));if(veh.fuel<=0){veh.fire=false;veh.on=false;burst(veh.x,GROUND-20,10,'#6b7684',40,-30,.6);}}
   const miss=6-veh.parts,pf=miss>=3?0:miss===2?.45:miss===1?.72:1;if(veh.on&&pf===0){veh.on=false;veh.msg='Too many parts missing';veh.msgT=2.2;}
   const tg=veh.on&&veh.fire?T.vSpeed*veh.dir*pf:0;veh.v+=clamp(tg-veh.v,-T.vAccel*dt,T.vAccel*dt);
@@ -1699,12 +1741,13 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   ctx.restore();
   ctx.save();ctx.translate(ox,oy);
   drawCaveInterior(caveF);
+  {const act=CAVE;for(const c of CAVES){if(!c.open||c.x0>camX+W+20||c.x0+300<camX-20)continue;useCave(c);drawCavePit();}useCave(act);}
   if(caveF>.01){ctx.globalAlpha=caveF;drawCoal(true);drawOres();ctx.globalAlpha=1;}
   drawTrees();drawLab();
   drawProps();drawCoal(false);drawItems();
   drawRack();
   drawPlaced();
-  if(!p.inside){drawHouse(false);drawGen();}
+  {const ch=house;eachHouse(h=>{if(p.inside&&h===ch)return;if(Math.abs(h.x+12-camX-W/2)>W/2+110)return;drawHouse(false);drawGen();});}
   drawVehicle();
   drawBCamps();drawRoots();drawCorpses();drawCamps();drawDeer();
   for(const e of enemies)if(e.st!=='dead'&&e.st!=='rise')shadow(e.x,Math.round(8*e.k));
@@ -1714,7 +1757,7 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   {const act=CAVE;for(const c of CAVES){if(c===act||c.x0>camX+W+20||c.x0+300<camX-20)continue;useCave(c);drawCaveExterior(1);}useCave(act);}
   drawCaveExterior(1-caveF);
   // Das Fahrzeug steht vor dem Fels. Nur zwischen den beiden Eingaengen faehrt es durch den Tunnel und ist verdeckt.
-  if(!p.inside){const c=caveNear(veh.x);if(c&&veh.x>c.x0-90&&veh.x<c.x0+400){const L=c.x0+36,R=c.x0+280-36,a=1;
+  if(!p.inside){const c=caveNear(veh.x);if(c&&!c.open&&veh.x>c.x0-90&&veh.x<c.x0+400){const L=c.x0+36,R=c.x0+280-36,a=1;
     if(a>.02){ctx.save();ctx.beginPath();ctx.rect(camX-200,-400,L-(camX-200),1200);ctx.rect(R,-400,camX+W+200-R,1200);ctx.clip();ctx.globalAlpha=a;drawVehicle();ctx.restore();}}}
   // Gegner stehen immer im Vordergrund, vor Fels und Fahrzeug, und sind auch aus der Hoehle zu sehen
   if(!p.inside)for(const e of enemies)drawEnemy(e);
@@ -1751,10 +1794,12 @@ function render0(dt){RDT=inMenu||paused?0:dt;
     lx.globalCompositeOperation='destination-out';lx.fillStyle='rgba(0,0,0,1)';lx.fillRect(hx0,hy0,FW,HH);
     // Lampe aus: so hell wie das Tageslicht, das durch Fenster und Tür fällt; nachts fast schwarz
     if(!house.light){lx.globalCompositeOperation='source-over';lx.fillStyle='rgba(2,4,11,'+lerp(.42,.95,nt).toFixed(3)+')';lx.fillRect(hx0,hy0,FW,HH);}
-  }else if(house.light){lx.globalCompositeOperation='destination-out';lx.fillStyle='rgba(0,0,0,1)';lx.fillRect(HX+17+ox,GROUND-30+oy,10,8);
+  }
+  {const ch=house;eachHouse(h=>{if(p.inside&&h===ch)return;if(Math.abs(h.x+12-camX-W/2)>W/2+110)return;
+  if(house.light){lx.globalCompositeOperation='destination-out';lx.fillStyle='rgba(0,0,0,1)';lx.fillRect(HX+17+ox,GROUND-30+oy,10,8);
     for(let i=0;i<6;i++)lx.fillRect(HX-HL+FW+6+i+ox,GROUND-30+Math.round((6+i)*.14)+oy,1,7-Math.round(i*.2));
     lg=lx.createRadialGradient(HX+22+ox,GROUND-10+oy,0,HX+22+ox,GROUND-10+oy,34);lg.addColorStop(0,'rgba(0,0,0,.45)');lg.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=lg;lx.fillRect(HX-14+ox,GROUND-46+oy,74,70);}
-  if(!p.inside&&house.pow){lx.globalCompositeOperation='destination-out';lx.fillStyle='rgba(0,0,0,1)';lx.fillRect(HX+GEN_DX+4+ox,GROUND-6+oy,2,2);}
+  if(house.pow){lx.globalCompositeOperation='destination-out';lx.fillStyle='rgba(0,0,0,1)';lx.fillRect(HX+GEN_DX+4+ox,GROUND-6+oy,2,2);}});}
   // Höhle: außen abgedunkelt, innen nach unten immer dunkler, unabhängig von der Tageszeit
   if(caveF>.01){const cx=CX0-10+ox,cw=CEND+22-CX0,top=GROUND-116+oy;lx.globalCompositeOperation='source-over';
     lx.fillStyle='rgba(2,4,11,'+(caveF*.3).toFixed(3)+')';lx.fillRect(0,0,W,Math.max(0,top));
@@ -1833,7 +1878,7 @@ function drawVehArrow(){if(inMenu||p.inside||p.st==='dead'||MODE!=='game')return
   ctx.globalAlpha=.8+Math.sin(time*3)*.15;for(const q of [[-1,0],[1,0],[0,-1],[0,1]])sh(q[0],q[1],'rgba(10,14,19,.8)');sh(0,0,c);ctx.globalAlpha=1;}
 // ---------- Schleife ----------
 function step(dt){
-  time+=dt;for(const b of boxes)b.shake=Math.max(0,b.shake-dt);shakeT=Math.max(0,shakeT-dt);if(shakeT<=0)shakeA=0;
+  if(!p.inside||!house)useHouse(houseNear(p.x));time+=dt;for(const b of boxes)b.shake=Math.max(0,b.shake-dt);shakeT=Math.max(0,shakeT-dt);if(shakeT<=0)shakeA=0;
   if(freeze>0){freeze-=dt;I.jumpP=I.atkP=I.rollP=I.actP=I.downP=I.torchP=I.placeP=false;I.gearP=I.navX=I.navY=0;I.backP=I.bagP=I.crouchP=false;return;}
   const wasOpen=vopen;
   if(I.bagP&&p.st!=='dead'){if(vopen)uiClose();else openInv();}
@@ -1875,12 +1920,12 @@ function step(dt){
   for(const t of placed)if(t.lit){t.life=(t.life||T.torchLife)-dt;if(t.life<=0){t.gone=true;for(let i=0;i<8;i++)parts.push({x:t.x+1,y:t.y-16,vx:(Math.random()-.5)*10,vy:-10-Math.random()*14,g:-6,life:.6+Math.random()*.7,col:'#6b7684'});}}
   placed=placed.filter(t=>!t.gone);
   for(const c of camps)if(c.kind==='fire'){c.life-=dt;if(Math.random()<dt*6)parts.push({x:c.x+(Math.random()-.5)*5,y:c.y-6,vx:(Math.random()-.5)*10,vy:-16-Math.random()*20,g:-8,life:.5+Math.random()*.8,col:Math.random()<.5?'#ff9a3d':'#ffc46b'});}
-  if(house.pow){house.pw=Math.max(0,house.pw-dt);if(Math.random()<dt*2.5)parts.push({x:HX+GEN_DX+5,y:GROUND-14,vx:3+Math.random()*6,vy:-8-Math.random()*8,g:-3,life:.9+Math.random()*.8,col:'#56616e'});}
+  for(const h of HOUSES)if(h.pow){h.pw=Math.max(0,h.pw-dt);if(Math.random()<dt*2.5&&Math.abs(h.x-p.x)<400)parts.push({x:h.x+GEN_DX+5,y:GROUND-14,vx:3+Math.random()*6,vy:-8-Math.random()*8,g:-3,life:.9+Math.random()*.8,col:'#56616e'});}
   // Ausgebrannt bleibt eine Weile ein Aschehaufen liegen
   for(const c of camps){if(c.kind==='fire'&&c.life<=0){c.kind='ash';c.life=90;}else if(c.kind==='ash')c.life-=dt;}camps=camps.filter(c=>c.kind!=='ash'||c.life>0);
   for(const t of placed)if(t.lit&&Math.random()<dt*4)parts.push({x:t.x+1+(Math.random()-.5)*2,y:t.y-17,vx:(Math.random()-.5)*8,vy:-14-Math.random()*12,g:-6,life:.3+Math.random()*.4,col:'#ff9a3d'});
   if(held()==='torch'&&p.lit&&p.tt>.4&&Math.random()<dt*5)parts.push({x:(p.tx||p.x)+(Math.random()-.5)*2,y:(p.ty||p.y-18)-3,vx:(Math.random()-.5)*8,vy:-14-Math.random()*12,g:-6,life:.3+Math.random()*.4,col:'#ff9a3d'});
-  {const tgt=(!p.inside&&((p.x>CX0+12&&p.x<CX1-12)||p.y>GROUND+1))?1:0;caveF+=(tgt-caveF)*Math.min(1,dt*5);}
+  {const tgt=(!p.inside&&((!CAVE.open&&p.x>CX0+12&&p.x<CX1-12)||p.y>GROUND+1))?1:0;caveF+=(tgt-caveF)*Math.min(1,dt*5);}
   stepTemp(dt);
   if(I.gearP&&veh.fire&&!p.inside&&Math.abs(p.x-(veh.x-18))<44&&p.y<GROUND+2)setGear(clamp(getGear()+I.gearP,-1,1));
   stepVehicle(dt);stepDrops(dt);stepInsanity(dt);stepDeer(dt);stepCamps(dt);
@@ -2025,7 +2070,7 @@ async function netOpen(code,host){msg('Connecting …');let room=null;NR=null;
     for(const k in peers)if(!seen[k])delete peers[k];
     const ul=$('mPeers');ul.textContent='';for(const n of list){const li=document.createElement('li');li.textContent=n;ul.appendChild(li);}},(why)=>{msg(why==='full'?'This lobby is full (4 players).':'Connection lost.');});
   NR.presence({n:netName,h:host?1:0}).catch(()=>{});return true;}
-function applyEv(t,a){if(t==='genf')house.pw=Math.min(GEN_MAX,house.pw+clamp(+a||0,0,GEN_COAL));else if(t==='genr'){if(house.gen===2)house.gen=1;}else if(t==='gear'&&veh.fire)setGear(clamp(a|0,-1,1),true);else if(t==='fuel')veh.fuel=Math.min(T.vFuelMax,veh.fuel+clamp(+a||0,0,200));
+function applyEv(t,a){if(t==='genf'){const h=HOUSES[a|0];if(h)h.pw=Math.min(GEN_MAX,h.pw+GEN_COAL);}else if(t==='genr'){const h=HOUSES[a|0];if(h&&h.gen===2)h.gen=1;}else if(t==='gear'&&veh.fire)setGear(clamp(a|0,-1,1),true);else if(t==='fuel')veh.fuel=Math.min(T.vFuelMax,veh.fuel+clamp(+a||0,0,200));
   else if(t==='oven'){if(!veh.fire&&veh.fuel<=0)return;veh.fire=!veh.fire;veh.on=false;}
   else if(t==='tree'&&a&&trees[a[0]])hitTree(trees[a[0]],clamp(+a[1]||1,1,10),true);
   else if(t==='rep')veh.parts=Math.min(6,(veh.parts||0)+1);
