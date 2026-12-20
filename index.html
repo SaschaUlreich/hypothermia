@@ -240,7 +240,7 @@ const DEFS=[
  ['vFuel','Brenndauer pro Kohle (s)',5,180,5,30],
  ['vFuelMax','Ofen fasst (s)',30,900,10,240],
  ['Wahnsinn'],
- ['insRate','Anstieg im Spiel (Punkte pro Minute)',0,60,.5,3.5],
+ ['insRate','Anstieg im Spiel (Punkte pro Minute)',0,60,.5,5.5],
  ['Stalker'],
  ['sSpeed','Tempo (× Wanderer)',1,3,.05,1.6],
  ['sRange','Lanzen-Reichweite',40,160,2,90],
@@ -267,7 +267,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
-if(T.dayLen===120)T.dayLen=480;if(T.staRegen===4||T.staRegen===2.5)T.staRegen=1.6;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2)T.insRate=3.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
+if(T.dayLen===120)T.dayLen=480;if(T.staRegen===4||T.staRegen===2.5)T.staRegen=1.6;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -557,7 +557,7 @@ function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corps
 // Wahnsinn: steigt im Spiel von selbst, nachts schneller, am Licht langsamer. Ab 25 kommen Kreaturen, ab 50 auch Stalker.
 function stepInsanity(dt){if(p.st==='dead')return;
   if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<56)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange);
-    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+nightAmt())*(lit?.5:1));}
+    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+nightAmt())*(lit?.75:1));}
   if(MODE==='game'&&!p.inside&&p.x>CX1+40){bandT-=dt;if(bandT<=0){bandT=50+Math.random()*50;const nb=enemies.filter(e=>e.type==='b').length;if(nb<2){spawnEnemy('b');if(Math.random()<.4)spawnEnemy('b');}}}
   if(p.ins<25||p.inside)return;const nc=Math.min(2,corpses.filter(c=>!c.sink&&Math.abs(c.x-p.x)<320).length),cap=Math.min(6,1+Math.floor((p.ins-25)/15)+nc);
   if(enemies.filter(e=>e.type!=='b').length<cap){insT-=dt*(1+nc*.7);if(insT<=0){insT=lerp(18,7,clamp((p.ins-25)/50,0,1));spawnEnemy(p.ins>=50&&Math.random()<.35?'s':'w');}}}
