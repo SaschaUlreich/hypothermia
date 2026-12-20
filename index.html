@@ -265,7 +265,7 @@ const DEFS=[
  ['dayLen','Tageslänge (s, 0 = Stopp)',0,1800,10,480],
  ['volMusic','Lautstärke Musik',0,1,.05,.35],
  ['volSfx','Lautstärke Effekte',0,1,.05,.8],
- ['dayMad','Wahnsinn verkürzt den Tag (Anteil bei 100)',0,.9,.05,.6],
+ ['dayMad','Wahnsinn verkürzt den Tag (Anteil bei 100)',0,.9,.05,.3],
  ['dark','Nacht-Dunkelheit',0,1,.01,.94],
  ['lightR','Lichtradius',20,140,1,72],
  ['sanity','Sanity',0,1,.01,1],
@@ -279,7 +279,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
-if(T.dayLen===120)T.dayLen=480;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
+if(T.dayLen===120)T.dayLen=480;if(T.dayMad===.6)T.dayMad=.3;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -442,6 +442,8 @@ function h2(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floo
 function n2(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
   return lerp(lerp(h2(xi,yi),h2(xi+1,yi),u),lerp(h2(xi,yi+1),h2(xi+1,yi+1),u),v);}
 const rgb=a=>'rgb('+a.map(Math.round)+')';
+// Tag und Nacht: die Nacht ist kuerzer als der Tag; mit dem Wahnsinn wird der ganze Tag etwas kuerzer und die Nacht anteilig etwas laenger
+function todStep(dt){const q=clamp((p.ins||0)/100,0,1),cyc=T.dayLen*(1-T.dayMad*q),ns=.3+.15*q,r=(T.tod%1)<.5?.5/(1-ns):.5/ns;T.tod=(T.tod+dt*r/cyc)%1;}
 function sunH(){return Math.sin(T.tod*6.2832);}
 function nightAmt(){const t=clamp((.3-sunH())/.6,0,1);return t*t*(3-2*t);}
 function mix(a,b,t){return 'rgb('+Math.round(lerp(a[0],b[0],t))+','+Math.round(lerp(a[1],b[1],t))+','+Math.round(lerp(a[2],b[2],t))+')';}
@@ -1747,10 +1749,10 @@ function step(dt){
 let last=0,acc=0,todUI=0,bgLast=0;
 try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));
   wk.onmessage=()=>{if(!document.hidden||!netOn){bgLast=0;return;}const now=performance.now(),dt=bgLast?Math.min(.25,(now-bgLast)/1000):0;bgLast=now;if(!dt||inMenu)return;
-    if(T.dayLen>0&&isHost)T.tod=(T.tod+dt/(T.dayLen*(1-T.dayMad*(p.ins||0)/100)))%1;I.x=0;I.run=false;I.jumpHeld=false;I.actH=false;acc+=dt;let n=0;while(acc>=1/120&&n<40){step(1/120);acc-=1/120;n++;}netTick(dt);};}catch(e){}
+    if(T.dayLen>0&&isHost)todStep(dt);I.x=0;I.run=false;I.jumpHeld=false;I.actH=false;acc+=dt;let n=0;while(acc>=1/120&&n<40){step(1/120);acc-=1/120;n++;}netTick(dt);};}catch(e){}
 function frame(ts){
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
-  if(T.dayLen>0&&!inMenu&&!(netOn&&!isHost)){T.tod=(T.tod+dt/(T.dayLen*(1-T.dayMad*(p.ins||0)/100)))%1;todUI-=dt;if(todUI<=0){todUI=.25;syncTod();}}
+  if(T.dayLen>0&&!inMenu&&!(netOn&&!isHost)){todStep(dt);todUI-=dt;if(todUI<=0){todUI=.25;syncTod();}}
   pollInput();netTick(dt);
   if(inMenu||paused||ended){if((paused||ended)&&netOn){acc+=dt;let n=0;I.x=0;I.run=false;I.jumpHeld=false;I.actH=false;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++;}}else acc=0;I.jumpP=I.atkP=I.rollP=I.actP=I.downP=I.torchP=I.placeP=I.bagP=I.backP=I.crouchP=false;I.gearP=I.navX=I.navY=0;}
   else{acc+=dt;let n=0;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++;}}
