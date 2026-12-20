@@ -172,7 +172,7 @@ kbd{color:var(--text)}
     </div>
     <div id="pause" class="ov" hidden>
       <h1>PAUSED</h1>
-      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pSave">Copy save code</button><input id="pTok" readonly hidden aria-label="Save code"><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
+      <div class="col"><button type="button" id="pResume">Resume</button><p id="pTokL">Save code</p><input id="pTok" readonly hidden aria-label="Save code"><button type="button" id="pSave">Copy</button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
     <div id="touch">
       <div><button type="button" data-t="l">◀</button><button type="button" data-t="r">▶</button></div>
@@ -325,7 +325,7 @@ function syncPanel(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(T));}catch(e){}}
 let paused=false;
-function setPause(v){if(inMenu)v=false;paused=v;{const a=document.getElementById('pSave'),b=document.getElementById('pTok');a.textContent='Copy save code';a.hidden=MODE!=='game'||netOn;b.hidden=true;}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
+function setPause(v){if(inMenu)v=false;paused=v;{const a=document.getElementById('pSave'),b=document.getElementById('pTok'),on=v&&MODE==='game'&&!netOn;a.textContent='Copy';a.hidden=!on;b.hidden=!on;document.getElementById('pTokL').hidden=!on;if(on){b.value='';saveToken().then(t=>{b.value=t;});}}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
 function toggleEditor(){if(inMenu||MODE!=='editor')return;panel.classList.toggle('open');fit();}
 document.getElementById('edBtn').onclick=()=>{if(inMenu)return;if(MODE==='editor')toggleEditor();else setPause(!paused);};
 
@@ -1817,7 +1817,7 @@ function menuInit(){
   $('mCont').onclick=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(SAVEK));}catch(e){}if(!restore(o)){try{localStorage.removeItem(SAVEK);}catch(e){}menuShow('main');}};
   $('mLoad').onclick=()=>menuShow('tok');$('mTokBack').onclick=()=>menuShow('main');
   $('mTokGo').onclick=async()=>{if(!(await loadToken($('mTok').value)))$('mTokMsg').textContent='This code does not work. Copy it again in full.';else $('mTok').value='';};
-  $('pSave').onclick=async()=>{const t=await saveToken(),el=$('pTok');el.value=t;el.hidden=false;el.focus();el.select();try{await navigator.clipboard.writeText(t);$('pSave').textContent='Copied';}catch(e){$('pSave').textContent='Copy the code below';}};
+  $('pSave').onclick=async()=>{const el=$('pTok'),t=el.value||await saveToken();el.value=t;el.select();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e2){}}$('pSave').textContent=ok?'Copied':'Select the code and copy it';$('pSave').focus();};
   $('mEd').onclick=()=>startMode('editor',1);
   $('mHost').onclick=()=>menuShow('host');$('mJoin').onclick=()=>menuShow('join');
   $('mBack').onclick=()=>{netClose();menuShow('main');};
