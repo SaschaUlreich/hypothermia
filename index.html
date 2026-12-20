@@ -258,7 +258,7 @@ const DEFS=[
  ['vFuel','Brenndauer pro Kohle (s)',5,180,5,30],
  ['vFuelMax','Ofen fasst (s)',30,900,10,240],
  ['Wahnsinn'],
- ['insRate','Anstieg im Spiel (Punkte pro Minute)',0,60,.5,3],
+ ['insRate','Anstieg im Spiel (Punkte pro Minute)',0,60,.1,1.8],
  ['Stalker'],
  ['sSpeed','Tempo (× Wanderer)',1,3,.05,1.6],
  ['sRange','Lanzen-Reichweite',40,160,2,90],
@@ -287,7 +287,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
-if(T.dayLen===120)T.dayLen=480;if(T.dayMad===.6)T.dayMad=.3;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
+if(T.dayLen===120)T.dayLen=480;if(T.dayMad===.6)T.dayMad=.3;if(T.tempRate===.035)T.tempRate=.015;if(T.hungerTime===240)T.hungerTime=600;if(T.eWindup===.32)T.eWindup=.55;if(T.insRate===5.5||T.insRate===4.5)T.insRate=3;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5||T.insRate===3)T.insRate=1.8;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -746,8 +746,10 @@ function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corps
   drops=drops.filter(d=>!d.gone);}
 // Wahnsinn: steigt im Spiel von selbst, nachts schneller, am Licht langsamer. Ab 25 kommen Kreaturen, ab 50 auch Stalker.
 function stepInsanity(dt){if(p.st==='dead')return;
-  if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<84)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange);
-    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+nightAmt())*(lit?.75:1));}
+  if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<84)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange)||placed.some(t=>t.lit&&Math.abs(t.x-p.x)<T.healRange)||HOUSES.some(h=>h.light&&Math.abs(h.x-p.x)<70);
+    // Dunkelheit: Nacht oder Hoehle. Wer sich im Dunkeln bewegt, weg vom Licht, verliert den Verstand deutlich schneller.
+    const nt=nightAmt(),d=lit?0:Math.max(nt,p.y>GROUND+3?clamp(.5+(p.y-GROUND)/120,0,1):0),mv=Math.abs(p.vx)>8||p.clb;
+    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(lit?.4*(1+nt*.5):1+d*1.5+(mv?d*3.5:0)));}
   if(netOn&&!isHost)return;
   const P=players().filter(q=>q.alive),n=Math.max(1,P.length);if(!P.length)return;
   if(MODE==='game'&&CAVES.length&&P.some(q=>!q.inside&&q.x>CAVES[0].x0+320)){bandT-=dt;if(bandT<=0){bandT=35+Math.random()*40;const nb=enemies.filter(e=>e.type==='b'&&!e.camp).length,a=P[Math.floor(Math.random()*P.length)];
