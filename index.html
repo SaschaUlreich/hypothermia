@@ -58,7 +58,7 @@ kbd{color:var(--text)}
 #vbar{--s:2;position:absolute;z-index:2;display:flex;gap:calc(var(--s)*2px);transform:translateX(-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 #bar button{position:relative;width:calc(var(--s)*14px);height:calc(var(--s)*14px);padding:0;border:1px solid var(--line);background:rgba(10,14,19,.55);color:var(--dim);display:flex;align-items:center;justify-content:center}
 #vbar button{position:relative;width:calc(var(--s)*14px);height:calc(var(--s)*14px);padding:0;border:1px solid var(--line);background:rgba(10,14,19,.55);color:var(--dim);display:flex;align-items:center;justify-content:center}
-#bar button.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.26);color:var(--text)}
+#bar button.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.1);color:var(--text)}
 #vbar button.on{border-color:#f6f9fb;color:var(--text)}
 #bar button i{position:absolute;left:calc(var(--s)*1.5px);top:calc(var(--s)*1px);font:500 calc(var(--s)*3.6px)/1 var(--mono);font-style:normal;color:var(--dim)}
 #vbar button i{position:absolute;left:calc(var(--s)*1.5px);top:calc(var(--s)*1px);font:500 calc(var(--s)*3.6px)/1 var(--mono);font-style:normal;color:var(--dim)}
@@ -80,7 +80,7 @@ kbd{color:var(--text)}
 #inv .row{display:flex;gap:calc(var(--s)*2px)}
 #inv .grid3{display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--s)*2px)}
 #inv .sl{position:relative;width:calc(var(--s)*14px);height:calc(var(--s)*14px);padding:0;border:1px solid var(--line);background:rgba(10,14,19,.78);color:var(--dim);display:flex;align-items:center;justify-content:center}
-#inv .sl.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.3)}
+#inv .sl.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.12)}
 #inv .hold{position:absolute;left:calc(var(--s)*-5px);top:calc(var(--s)*-6px);width:calc(var(--s)*11px);height:calc(var(--s)*11px);border:1px solid #f6f9fb;background:rgba(10,14,19,.9);display:flex;align-items:center;justify-content:center;z-index:1}
 #inv .hold svg{width:calc(var(--s)*8px);height:calc(var(--s)*8px)}
 #inv .sl svg{width:calc(var(--s)*10px);height:calc(var(--s)*10px);shape-rendering:crispEdges}
@@ -96,7 +96,7 @@ kbd{color:var(--text)}
 #inv .rc svg{width:calc(var(--s)*10px);height:calc(var(--s)*10px);grid-row:1/3;shape-rendering:crispEdges}
 #inv .rc em{font-style:normal;color:var(--dim);grid-column:2}
 #inv .rc.no span{color:var(--dim)}
-#inv .rc.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.26)}
+#inv .rc.on{border:2px solid #f6f9fb;background:rgba(201,212,222,.1)}
 #keys{--s:2;position:absolute;z-index:2;display:none;transform:translate(-100%,-100%);white-space:nowrap;pointer-events:none;font:500 calc(var(--s)*3.6px)/1 var(--mono);color:#b4c0cb;background:rgba(10,14,19,.78);padding:calc(var(--s)*1.5px) calc(var(--s)*2.5px)}
 #keys.on{display:block}
 #craft{--s:2;position:absolute;z-index:2;display:none;flex-direction:column;gap:calc(var(--s)*1px);transform:translate(-50%,-100%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8));font:500 calc(var(--s)*3.8px)/1 var(--mono)}
@@ -198,10 +198,10 @@ const DEFS=[
  ['walkSpeed','Gehtempo',10,120,1,46],
  ['runSpeed','Lauftempo',40,200,1,92],
  ['staTime','Ausdauer: Laufdauer (s)',1,30,.5,6],
- ['staRoll','Ausdauer: Kosten einer Rolle',0,1,.01,.22],
+ ['staRoll','Ausdauer: Kosten einer Rolle',0,1,.01,.15],
  ['staAtk','Ausdauer: Kosten eines Schlags',0,.5,.01,.06],
  ['staTired','Erschöpft: Pause nach Schlag (s)',0,1.5,.05,.4],
- ['staRegen','Ausdauer: Erholung (s)',.5,30,.1,1.6],
+ ['staRegen','Ausdauer: Erholung (s)',.5,30,.1,1.1],
  ['accel','Beschleunigung',200,2400,20,1100],
  ['jumpV','Sprungkraft',120,400,2,250],
  ['gravity','Schwerkraft',300,1400,10,780],
@@ -267,7 +267,7 @@ const T={};
 for(const d of DEFS) if(d.length>1) T[d[0]]=d[5];
 const KEY='hypothermia-testszene-regler';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const k in T)if(typeof s[k]==='number')T[k]=s[k];}catch(e){}
-if(T.dayLen===120)T.dayLen=480;if(T.staRegen===4||T.staRegen===2.5)T.staRegen=1.6;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
+if(T.dayLen===120)T.dayLen=480;if(T.staRegen===4||T.staRegen===2.5||T.staRegen===1.6)T.staRegen=1.1;if(T.staRoll===.22)T.staRoll=.15;if(T.healTime===6)T.healTime=16;if(T.insRate===6||T.insRate===2||T.insRate===3.5)T.insRate=5.5;if(T.eHp===5)T.eHp=7;if(T.walkSpeed===36)T.walkSpeed=46;if(T.runSpeed===70)T.runSpeed=92;
 
 const panel=document.getElementById('panel');
 const GK='hypothermia-testszene-gruppen';let gs={Fahrzeug:1,Kampf:1,'Kälte':1,Stil:1,Szene:1};
@@ -652,7 +652,7 @@ function doHit(){
     burst(e.x,GROUND-16,heavy?14:8,e.type==='b'?'#857667':'#0b0d11',80,260,.5);burst(e.x-p.face*4,GROUND-16,4,'#eef3f7',90,0,.15);
     freeze=T.hitstop*(heavy?1.4:.6);doShake(heavy?2:1,.1);rumble(heavy?110:50,heavy?.8:.4);
     if(e.hp<=0)stats.kills[e.type]=(stats.kills[e.type]||0)+1;
-    if(e.hp<=0&&e.type==='b'){e.st='dead';e.t=0;{const c={x:Math.round(e.x),f:p.face},R=Math.random;c.loot=[{it:'bio',n:1,life:0},R()<.22?{it:'fiber',n:1,life:0}:null,R()<.08?{it:R()<.5?'metal':'bandage',n:1,life:0}:null];c.loot.corpse=c;c.loot.takeOnly=true;corpses.push(c);}if(corpses.length>12)corpses.shift();}
+    if(e.hp<=0&&e.type==='b'){e.st='dead';e.t=0;{const c={x:Math.round(e.x),f:p.face},R=Math.random;c.loot=[{it:'bio',n:1,life:0},R()<.15?{it:'fiber',n:1,life:0}:null,R()<.07?{it:R()<.7?'metal':'bandage',n:1,life:0}:null];c.loot.corpse=c;c.loot.takeOnly=true;corpses.push(c);}if(corpses.length>12)corpses.shift();}
     else if(e.hp<=0){e.vx=kv;e.st='dead';e.t=0;for(let i=0;i<46;i++)parts.push({x:e.x+(Math.random()-.5)*10,y:GROUND-Math.random()*28*e.k,vx:(Math.random()-.5)*26+p.face*20,vy:-10-Math.random()*26,g:-18,life:.5+Math.random()*.9,col:Math.random()<.85?'#0b0d11':'#2a1418'});}
     else if(e.pz>=T.ePoise&&(heavy||!(e.st==='wind'||e.st==='lunge'||e.st==='aim'||e.st==='lance'))){e.pz=0;e.vx=kv;e.st='hurt';e.t=0;}
   }
