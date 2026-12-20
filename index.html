@@ -1749,12 +1749,13 @@ function loadScript(src){return new Promise((res,rej)=>{const el=document.create
 // Link-Lobby ausserhalb von Claude: der Host ist die Mitte, alle anderen verbinden sich direkt mit ihm (PeerJS, ohne Konto).
 async function peerRoom(code,host){if(!window.Peer)await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
   const hid='hypothermia-lobby-'+code;let cb=null,err=null,table={},conns=[],closed=false;
-  const peer=await new Promise((res,rej)=>{const P=host?new Peer(hid):new Peer();P.on('open',()=>res(P));P.on('error',e=>rej(e));setTimeout(()=>rej({type:'timeout'}),12000);});
+  msg(host?'Opening the lobby …':'Looking for the lobby …');
+  const peer=await new Promise((res,rej)=>{const P=host?new Peer(hid):new Peer();P.on('open',()=>res(P));P.on('error',e=>rej(e));setTimeout(()=>{try{P.destroy();}catch(e){}rej({type:'server-timeout'});},20000);});
   const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===peer.id,presence:table[k]}))});};
   table[peer.id]={};
   if(host)peer.on('connection',c=>{if(conns.length>=3){c.on('open',()=>{c.send({full:1});setTimeout(()=>c.close(),300);});return;}conns.push(c);
       c.on('data',d=>{if(d&&d.p){table[c.peer]=d.p;emit();}});c.on('close',()=>{conns=conns.filter(x=>x!==c);delete table[c.peer];emit();});});
-  else{const c=peer.connect(hid);await new Promise((res,rej)=>{c.on('open',res);peer.on('error',e=>rej(e));setTimeout(()=>rej({type:'timeout'}),12000);});conns=[c];
+  else{msg('Lobby found. Connecting to the host …');const c=peer.connect(hid,{reliable:true,serialization:'json'});await new Promise((res,rej)=>{c.on('open',res);c.on('error',e=>rej({type:'direct-failed'}));peer.on('error',e=>rej(e));setTimeout(()=>{try{peer.destroy();}catch(e){}rej({type:'direct-timeout'});},20000);});conns=[c];
     c.on('data',d=>{if(d&&d.full){closed=true;if(err)err('full');}else if(d&&d.l){const me=table[peer.id];table=d.l;table[peer.id]=me;emit();}});c.on('close',()=>{if(!closed&&err)err();});}
   peer.on('disconnected',()=>{if(!closed)try{peer.reconnect();}catch(e){}});
   return{onPeers(f,e){cb=f;err=e;emit();},presence(o){table[peer.id]=o;if(host){for(const c of conns)if(c.open)c.send({l:table});emit();}else if(conns[0]&&conns[0].open)conns[0].send({p:o});return Promise.resolve();},leave(){closed=true;try{peer.destroy();}catch(e){}}};}
@@ -1766,7 +1767,7 @@ async function netOpen(code,host){msg('Connecting …');let room=null;NR=null;
   if(/[?&]net=bc/.test(location.search))NR=bcRoom(code);
   else{try{if(window.claude&&claude.use)room=await Promise.race([claude.use('room'),new Promise(r=>setTimeout(()=>r(null),8000))]);}catch(e){}
     if(room){try{NR=await room.join('hypo-'+code);}catch(e){msg('Could not open the lobby ('+((e&&e.code)||'error')+').');return false;}}
-    else{try{NR=await peerRoom(code,host);}catch(e){const t=e&&e.type;msg(t==='peer-unavailable'?'No lobby with this code. Check the code or ask the host to open it again.':t==='unavailable-id'?'This code is taken. Try again.':t==='script'?'The lobby could not be loaded. Check your connection.':'Could not connect ('+(t||'error')+'). Try again.');NR=null;return false;}}}
+    else{try{NR=await peerRoom(code,host);}catch(e){const t=e&&e.type;msg(t==='peer-unavailable'?'No lobby with this code. Check the code or ask the host to open it again.':t==='unavailable-id'?'This code is taken. Try again.':t==='script'?'The lobby could not be loaded. Check your connection.':t==='server-timeout'?'The connection server did not answer. This view or network blocks it — open the game on the GitHub page and try again.':t==='direct-timeout'||t==='direct-failed'?'The lobby exists, but the direct connection to the host failed. Try both devices on the same Wi-Fi. In Brave, allow WebRTC (Shields off for this page).':'Could not connect ('+(t||'error')+'). Try again.');NR=null;return false;}}}
   netOn=true;isHost=host;netCode=code;peers={};
   NR.onPeers(ch=>{const seen={};let list=[];for(const pe of ch.peers){if(pe.kind!=='viewer')continue;const pr=pe.presence||{};list.push((typeof pr.n==='string'?pr.n.slice(0,14):'Player')+(pr.h?' (host)':'')+(pe.sameTab?' — you':''));
       if(pe.sameTab){myKey=pe.peer;continue;}const q=peers[pe.peer]||(peers[pe.peer]={x:0,y:GROUND,t:0,ph:0,init:false});q.pr=pr;seen[pe.peer]=1;}
