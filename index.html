@@ -1025,12 +1025,13 @@ function stepDeer(dt){if(MODE!=='game'){deer=[];return;}
     if(bx>120&&bx<WORLD-200&&!(bx>CX0-20&&bx<CX1+20))for(let i=0;i<n;i++)deer.push({id:++WID,x:bx+i*side*16,face:-side,st:'graze',t:Math.random()*3,hp:3,ph:0,flash:0,k:i?.8:1});}}
   for(const d of deer){d.t+=dt;d.flash=Math.max(0,d.flash-dt);const night=nightAmt()>.5;let near=null;for(const q of PL)if(!near||Math.abs(q.x-d.x)<Math.abs(near.x-d.x))near=q;const dx=near?d.x-near.x:999,ad=Math.abs(dx);
     if(d.st==='graze'){const scare=PL.some(q=>{const a=Math.abs(d.x-q.x);return a<(q.cr?12:34)||(q.run&&Math.abs(q.vx)>T.walkSpeed+6&&a<110)||(night&&q.lit&&a<120);})||Math.abs(d.x-veh.x)<70&&veh.on||enemies.some(e=>Math.abs(e.x-d.x)<50);
-      if(scare){d.st='flee';d.face=sgn(dx)||1;d.t=0;}else{const w=Math.floor(d.t/3)%3;if(w===1){d.x+=d.face*8*dt;d.ph+=dt*6;}else if(w===2&&d.t%3<dt*1.5)d.face=-d.face;}}
-    else if(d.st==='flee'){d.x+=d.face*105*dt;d.ph+=dt*16;if(ad>W*.85||d.x<20||d.x>WORLD-20)d.gone=true;}}
+      if(scare){d.st='flee';d.face=sgn(dx)||1;d.t=0;d.ft=2.2+Math.random()*1.4;}else{const w=Math.floor(d.t/3)%3;if(w===1){d.x+=d.face*8*dt;d.ph+=dt*6;}else if(w===2&&d.t%3<dt*1.5)d.face=-d.face;}}
+    else if(d.st==='flee'){const sp=d.hp<3?78:105;d.x=clamp(d.x+d.face*sp*dt,30,WORLD-30);d.ph+=dt*16;d.ft=(d.ft||3)-dt;if(d.ft<=0){d.st='graze';d.t=0;}}
+    if(ad>W*1.6)d.gone=true;}
   deer=deer.filter(d=>!d.gone);}
 function hitDeer(d,dmg,by){d.hp-=dmg;d.flash=.08;burst(d.x,GROUND-8,8,'#857667',80,260,.5);if(d.hp<=0){d.gone=true;if(by){killOut.push([++killId,by,Math.round(d.x),'d',0,0]);}else stats.kills.d=(stats.kills.d||0)+1;burst(d.x,GROUND-6,14,'#6a5d52',70,200,.6);
     for(let i=0;i<(d.k<1?1:2);i++)drops.push({id:++WID,x:d.x+(Math.random()-.5)*8,y:GROUND-6,vx:(Math.random()-.5)*60,vy:-40-Math.random()*40,it:'meat',t:0});}
-  else if(d.st==='graze'){d.st='flee';d.face=sgn(d.x-p.x)||1;}}
+  else{d.st='flee';d.face=sgn(d.x-p.x)||1;d.ft=1.6+Math.random()*.8;}}
 function drawDeer(){for(const d of deer){const f=d.face,S=d.k,G=GROUND,run=d.st==='flee',walk=run||Math.floor(d.t/3)%3===1,head=!run&&Math.floor(d.t/3)%3===0,hop=run?Math.abs(Math.sin(d.ph))*3:0,x=Math.round(d.x),y=G-Math.round(hop);
     const c1=d.flash>0?'#eef3f7':'#6a5d52',c2=d.flash>0?'#eef3f7':'#857667',c3=d.flash>0?'#eef3f7':'#4a4640';
     for(let i=0;i<4;i++){const lx=x+(i<2?-4:3)*f+(i%2),sw=walk?Math.sin(d.ph+i*1.6)*(run?3:1.2):0;ln(ctx,lx,y-7*S,lx+sw,y,1,i%2?c3:c1);}
