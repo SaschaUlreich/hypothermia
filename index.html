@@ -519,11 +519,15 @@ function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295+(c.ext||0),n=cav
   let sw=0;if(c.shaft){const lw2=12+Math.round(r()*6),L1=Math.round(D*(.4+r()*.15));sw=6+lw2;for(let i=0;i<=R;i++)fl[i]=i<6?0:i<sw?L1:D;}
   const bx=R+14+Math.round(r()*14),bw=22+Math.round(r()*12),bh=13+Math.round(r()*9),blk=!c.drop&&bx+bw<lw0-40;
   for(let i=R+1;i<=lw0;i++){let v=D+Math.round((vnoise(i*.08+c.x0*.01)-.5)*5);if(blk&&i>=bx&&i<bx+bw)v=D-bh+Math.round(vnoise(i*.3)*2);fl[i]=v;}
-  if(c.drop){for(let i=lw0+1;i<n;i++){const k=i-lw0;fl[i]=k<=13?D+34:D+c.drop+Math.round((vnoise(i*.07)-.5)*6)-(k>c.dlen-40?Math.round((k-(c.dlen-40))*.6):0);}}
+  if(c.drop){const two=c.drop>=90,mid=Math.round(c.drop*.55),ml=Math.round(c.dlen*.38);for(let i=lw0+1;i<n;i++){const k=i-lw0;fl[i]=k<=13?D+34:(two&&k<=ml)?D+mid+Math.round((vnoise(i*.07)-.5)*4):D+c.drop+Math.round((vnoise(i*.07)-.5)*6)-(k>c.dlen-40?Math.round((k-(c.dlen-40))*.6):0);}}
   for(let i=0;i<n;i++){let m=1e9;for(let j=Math.max(0,i-24);j<=Math.min(n-1,i+24);j++)m=Math.min(m,fl[j]);ce[i]=Math.max(40,m-62)+Math.round(vnoise(i*.2+c.x0)*5);}
   // Offene Hoehle ohne Felsdom: ein Loch im Boden, so breit, dass man darin ganz unter die Erde kommt
   if(c.open){let i=0;while(i<n-1&&fl[i]<28)i++;c.hw=Math.min(84,Math.max(i+6,sw+6));}
   c.ent=Math.max(c.open?c.hw:0,sw?sw+6:0);
+  // Felsabsaetze in der Hoehle: Platten, auf die man springt, manche gestaffelt. Unter und ueber jeder bleibt Platz zum Gehen.
+  c.lg=[];{const add=(i,w,d)=>{if(i<R+8||i+w>=n-4)return null;for(let j=i-2;j<=i+w+2;j++)if(fl[j]-d<24||d-ce[j]<22)return null;for(const L of c.lg)if(i<L.i+L.w+16&&i+w>L.i-16&&Math.abs(L.d-d)<44)return null;const L={i,w,d,x0:fx+i,x1:fx+i+w,y:GROUND+d};c.lg.push(L);return L;};
+    const cnt=2+Math.round(r()*2)+(c.drop?1:0);for(let t=0,m=0;t<cnt&&m<60;m++){const i=Math.round(R+20+r()*(n-R-60)),w=22+Math.round(r()*14),A=add(i,w,fl[i]-(28+Math.round(r()*6)));if(!A)continue;t++;
+      if(r()<.7){const dir=r()<.5?-1:1,w2=18+Math.round(r()*10),B=add(A.i+(dir<0?-(w2+4+Math.round(r()*6)):A.w+4+Math.round(r()*6)),w2,A.d-(26+Math.round(r()*6)));if(B&&r()<.5)add(B.i+(dir<0?-(22+Math.round(r()*6)):B.w+4+Math.round(r()*6)),18+Math.round(r()*8),B.d-(26+Math.round(r()*6)));}}}
   c.fl=fl;c.ce=ce;c.cry=[];for(let k=0;k<5+(c.drop?3:0)+Math.round((c.ext||0)/50);k++){const i=Math.round(R*.5+r()*(n-1-R*.5)),top=r()<.55;c.cry.push({x:fx+i,top,s:2+Math.round(r()*3),seed:r()*9});}}
 function inDome(x){return CAVES.some(c=>!c.open&&x>c.x0&&x<c.x0+280);}
 // Strom im Haus nur mit laufendem Generator: gen 0 = keiner, 1 = intakt, 2 = kaputt; pw = Restlaufzeit in s
@@ -538,7 +542,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.21 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.22 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -559,7 +563,7 @@ const BASE_R=['torch','sword','bandage','ration','campfire','tent','piton'];for(
 let bpUn=new Set(),bpSeen=new Set(),bpStreak=0,RECIPES=[];
 function buildRecipes(){RECIPES=BASE_R.concat([...bpUn].filter(k=>RDEF[k])).map(k=>({it:k,c:RDEF[k].c,n:RDEF[k].n||1}));if(typeof bag!=='undefined'&&bag.length>=10)RECIPES=RECIPES.filter(r=>r.it!=='backpack');if(typeof ccur!=='undefined'&&ccur>=RECIPES.length)ccur=0;}
 // Fundchance je Ort und Stufenverteilung Common/Rare/Legendary. Nach 6 Commons in Folge ist der naechste Fund Rare
-const BPLOC={table:[.6,.8],chest:[.8,.4],corpse:[.3,.7],stalker:[.4,.5],caveTop:[.7,.7],caveDeep:[.7,.3]};
+const BPLOC={table:[.6,.8],chest:[.8,.4],corpse:[.3,.7],stalker:[.4,.5],caveTop:[.7,.7],caveDeep:[.7,.3],caveLedge:[.6,.6]};
 // Seltene Blueprint-Funde beim Sammeln: Baeume koennen das Holzkohle-Rezept fallen lassen, Erz Batterie oder Steigeisen, Wild Kleidung
 function dropBP(keys,x,y,chance,cave){if(!hostSide()||MODE!=='game'||Math.random()>=chance)return;const pool=keys.filter(k=>BPS[k]&&!bpUn.has(k));if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);drops.push({id:++WID,x,y,vx:(Math.random()-.5)*40,vy:-60,it:'bp:'+k,t:0,cave:!!cave});toast('A blueprint fell out');}
 function rollBP(loc){if(!hostSide()||MODE!=='game')return null;const L=BPLOC[loc];if(!L||Math.random()>=L[0])return null;let tier=Math.random()<L[1]?'c':'r';if(bpStreak>=6)tier='r';
@@ -700,7 +704,8 @@ function drawCrystals(){const c=CAVE;if(!c||!c.cry)return;for(const k of c.cry){
       ctx.fillStyle='#5f8fb3';ctx.fillRect(x+ox,d>0?base:base-h,w,h);ctx.fillStyle='#bfe6ff';ctx.fillRect(x+ox,d>0?base+h-2:base-h,1,2);
       if(Math.sin(time*1.7+k.seed*3+i)>.93){ctx.fillStyle='#f6f9fb';ctx.fillRect(x+ox,d>0?base+h-1:base-h,1,1);}}}}
 
-function spawnCoal(){if(!CAVES.length)return;const bk=CAVE,cv=CAVES[Math.floor(Math.random()*CAVES.length)];useCave(cv);const x=Math.round(FX+34+Math.random()*(CEND-FX-50));if(!coals.some(c=>Math.abs(c.x-x)<16)&&Math.abs(lowY(x+4)-lowY(x-4))<5)coals.push({x,y:Math.round(lowY(x))});useCave(bk);}
+function spawnCoal(){if(!CAVES.length)return;const bk=CAVE,cv=CAVES[Math.floor(Math.random()*CAVES.length)];useCave(cv);if(cv.lg&&cv.lg.length&&Math.random()<.3){const L=cv.lg[Math.floor(Math.random()*cv.lg.length)],x=Math.round(L.x0+4+Math.random()*(L.x1-L.x0-8));if(!coals.some(c=>Math.abs(c.x-x)<12&&Math.abs(c.y-L.y)<6))coals.push({x,y:L.y});useCave(bk);return;}
+  const x=Math.round(FX+34+Math.random()*(CEND-FX-50));if(!coals.some(c=>Math.abs(c.x-x)<16)&&Math.abs(lowY(x+4)-lowY(x-4))<5)coals.push({x,y:Math.round(lowY(x))});useCave(bk);}
 function takeCoal(c){if(cli()){netSend('take',['co',c.id]);coals.splice(coals.indexOf(c),1);return;}if(!giveAny('coal',1)){rumble(30,.2);return;}gain('coal',1);coals.splice(coals.indexOf(c),1);rumble(30,.2);}
 function drawCoal(deep){for(const c of coals){if((c.y>GROUND)!==deep)continue;ctx.fillStyle='#0d1117';ctx.fillRect(c.x-3,c.y-2,6,2);ctx.fillRect(c.x-2,c.y-4,4,2);ctx.fillRect(c.x+1,c.y-5,2,1);ctx.fillStyle='#3a4757';ctx.fillRect(c.x-2,c.y-4,1,1);ctx.fillRect(c.x+1,c.y-3,1,1);ctx.fillStyle='#8fa3b3';ctx.fillRect(c.x-1,c.y-3,1,1);}}
 const WW=()=>WORLD;
@@ -725,11 +730,11 @@ function genWorld(mode,seed){MODE=mode;SEED=seed;const r=rng(seed);trees=[];item
     // Jede Hoehle wuerfelt: Felsdom mit Durchgang oder offenes Loch mit Brocken; langer Abgang, steiler Abgang oder senkrechter Schacht
     const kind=()=>{const q=r();return q<.4?{ramp:Math.round(150+r()*90)}:q<.75?{ramp:Math.round(70+r()*50)}:{ramp:40,shaft:1};};
     // Hoehlen sind gross: tief und mit langer unterer Kammer (ext)
-    CAVES=[Object.assign({x0:Math.round(2700+r()*160),deep:Math.round(110+r()*40),ext:Math.round(r()*160),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(150+r()*30),drop:Math.round(80+r()*30),dlen:Math.round(200+r()*60),ext:Math.round(r()*120),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(100+r()*40),ext:Math.round(r()*160),open:r()<.5},kind())];
+    CAVES=[Object.assign({x0:Math.round(2700+r()*160),deep:Math.round(150+r()*40),ext:Math.round(r()*160),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(180+r()*40),drop:Math.round(100+r()*40),dlen:Math.round(240+r()*60),ext:Math.round(r()*120),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(140+r()*40),ext:Math.round(r()*160),open:r()<.5,drop:r()<.6?Math.round(60+r()*30):0,dlen:Math.round(150+r()*50)},kind())];
     if(CAVES.every(c=>c.open===CAVES[0].open))CAVES[2].open=!CAVES[0].open;
     CAVES[1].x0=Math.round(caveEnd(CAVES[0])+420+r()*120);CAVES[2].x0=Math.round(caveEnd(CAVES[1])+260+r()*100);
     // Zweiter Abschnitt: drei weitere Hoehlen, tiefer, die mittlere wieder mit Schacht
-    CAVES.push(Object.assign({x0:Math.round(CP1+520+r()*200),deep:Math.round(130+r()*40),ext:Math.round(r()*180),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(170+r()*40),drop:Math.round(90+r()*40),dlen:Math.round(220+r()*80),ext:Math.round(r()*140),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(120+r()*50),ext:Math.round(r()*180),open:r()<.5},kind()));
+    CAVES.push(Object.assign({x0:Math.round(CP1+520+r()*200),deep:Math.round(170+r()*40),ext:Math.round(r()*180),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(210+r()*40),drop:Math.round(110+r()*50),dlen:Math.round(260+r()*80),ext:Math.round(r()*140),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(160+r()*50),ext:Math.round(r()*180),open:r()<.5,drop:r()<.6?Math.round(70+r()*30):0,dlen:Math.round(160+r()*60)},kind()));
     CAVES[4].x0=Math.round(caveEnd(CAVES[3])+400+r()*140);CAVES[5].x0=Math.round(caveEnd(CAVES[4])+260+r()*120);
     const nearCave=(x,a,b)=>CAVES.some(c=>x>c.x0-a&&x<caveEnd(c)+b);VMAX=WORLD-112;boxes=[];
     // Banditenlager stehen fest an den Hoehlen, alles andere weicht ihnen aus
@@ -753,10 +758,12 @@ function genWorld(mode,seed){MODE=mode;SEED=seed;const r=rng(seed);trees=[];item
     // Start-Blueprints vor dem Labor: ein Common fuer Waffe oder Ausruestung und ein beliebiges Common
     if(hostSide()){const pick=pool=>{pool=pool.filter(k=>!bpSeen.has(k));const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);return k;};const k1=pick(['gun','sawblade','hood','coat','gloves','trousers','boots']),k2=pick(Object.keys(BPS).filter(k=>BPS[k].t==='c'));items.push({x:TANK+74,y:GROUND,it:'bp:'+k1},{x:TANK+98,y:GROUND,it:'bp:'+k2});}}
   if(mode==='editor')bcamps=[];ores=[];
-  for(const c of CAVES){useCave(c);const L=[LOWX-24];if(DROP)L.push(CEND-22);for(const x of L)ores.push({x:Math.round(x),y:Math.round(lowY(x)),hp:8,shake:0,dead:false});
+  for(const c of CAVES){useCave(c);const L=[LOWX-24];if(DROP)L.push(CEND-22);if(DROP&&c.drop>=90)L.push(LOWX+Math.round(c.dlen*.22));for(const x of L)ores.push({x:Math.round(x),y:Math.round(lowY(x)),hp:8,shake:0,dead:false});
     // Blueprints und E-Schrott in der Hoehle: oben am Ende des Abgangs, unten in der tiefen Kammer
     if(mode==='game'&&hostSide()){const tx=FX+RAMP+14,b=rollBP('caveTop');if(b)items.push({x:Math.round(tx),y:lowY(tx),it:b.it});
-      if(DROP||(c.ext||0)>80){const dx=DROP?CEND-34:CEND-16,b2=rollBP('caveDeep');if(b2)items.push({x:Math.round(dx),y:lowY(dx),it:b2.it});const ex=DROP?CEND-58:LOWX+40;items.push({x:Math.round(ex),y:lowY(ex),it:'escrap',n:DROP?2:1});}}}
+      if(DROP||(c.ext||0)>80){const dx=DROP?CEND-34:CEND-16,b2=rollBP('caveDeep');if(b2)items.push({x:Math.round(dx),y:lowY(dx),it:b2.it});const ex=DROP?CEND-58:LOWX+40;items.push({x:Math.round(ex),y:lowY(ex),it:'escrap',n:DROP?2:1});if(DROP&&Math.random()<.6){const mx=CEND-90;items.push({x:Math.round(mx),y:lowY(mx),it:Math.random()<.5?'metal':'fiber',n:2});}}
+      // Auf den Absaetzen liegt immer etwas: Blueprint, Kohle, Schrott oder Fasern
+      if(c.lg)for(const L of c.lg){const x=Math.round((L.x0+L.x1)/2),b=Math.random()<.35?rollBP('caveLedge'):null;if(b)items.push({x,y:L.y,it:b.it});else{const q=Math.random();if(q<.45)(c.lgc=c.lgc||[]).push([x,L.y]);else items.push({x,y:L.y,it:q<.7?'escrap':q<.85?'fiber':'metal',n:q<.7?1:2});}}}}
   useCave(CAVES[0]);
   useHouse(HOUSES[0]);
   if(mode!=='editor'){const far=x=>bcamps.every(c=>x<c.x-70||x>c.x+130);trees=trees.filter(t=>far(t.x));items=items.filter(i=>far(i.x));}}
@@ -772,7 +779,7 @@ function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
   if(fresh)for(const t of trees){t.hp=10;t.dead=false;t.shake=0;}drops=[];
   Object.assign(p,{x:TANK+18,y:GROUND,vx:0,vy:0,face:1,onGround:true,st:'idle',t:0,combo:0,hp:5,torch:false,lit:false,tt:9,drop:0,up:false,inside:false,temp:.56,cold:0,food:1,sta:1,staW:0,tired:false,back:false,swapped:0,inv:0,coy:0,jbuf:0,abuf:0,rbuf:0,rollCd:0,rdir:1,ph:0,ins:0,insStage:0,deck:false,sleep:0,slT:0,hitSet:new Set()});
   enemies=[];parts=[];fp=[];rack.n=3;hl=[0,0,0,0,0];camps=[];corpses=[];roots=[];deer=[];deerT=6;copen=false;bandT=100;{const lr=rng(SEED+11),LT=['fiber','fiber','bandage','ration','wood','coal','coal','metal'];HOUSES.forEach((h,i)=>{if(fresh){h.pw=ed?600:0;h.sw=true;}h.msgT=0;if(h.cp){if(fresh){h.pw=360;h.sw=false;}h.table=[{it:'metal',n:3,life:0},{it:'escrap',n:2,life:0}];}else h.table=i===0?[{it:'fiber',n:1,life:0},{it:'bandage',n:1,life:0}]:[];if(i&&!h.cp)for(let k=0,n=1+Math.floor(lr()*3);k<n;k++){const it=LT[Math.floor(lr()*LT.length)];h.table.push({it,n:it==='bandage'||it==='ration'||it==='metal'?1:1+Math.floor(lr()*2),life:0});}if(fresh){const b=rollBP('table');if(b)h.table.push(b);}h.table.takeOnly=true;});useHouse(houseNear(p.x));}coals=[];coalT=2;cont=null;vopen=false;vcur=0;sel=0;placed=[];vehHold=0;insT=10;
-  spawnCoal();spawnCoal();spawnCoal();spawnCoal();eq=[null,null,null,null,null];
+  for(const c of CAVES)if(c.lgc)for(const q of c.lgc)coals.push({x:q[0],y:q[1]});spawnCoal();spawnCoal();spawnCoal();spawnCoal();spawnCoal();eq=[null,null,null,null,null];
   if(ed){hn=[1,0,0,0,0];inv=['sword',null,null,null,null];bag=[{it:'wood',n:4},{it:'metal',n:2},{it:'bio',n:3},{it:'fiber',n:2},{it:'escrap',n:1},{it:'coal',n:3},null,null,null,null];
     Object.assign(veh,{x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60});vinv=[{it:'coal',n:3},{it:'torch',n:1},null,null,null,null];}
   else{hn=[0,0,0,0,0];inv=[null,null,null,null,null];bag=[null,null,null,null,null];
@@ -1131,6 +1138,7 @@ function stepPlayer(dt){
   if(zone){const ly=lowY(p.x);
     // Wer hineinläuft, folgt dem Abgang nach unten. Wer springt, landet auf der Ebene darüber und läuft gerade weiter.
     if(p.vy>=0&&y0<=GROUND+.01&&p.y>=GROUND&&p.drop<=0&&(p.up||!was||y0<GROUND-.5)){land=GROUND;p.up=true;}
+    else if(p.drop<=0&&p.vy>=0&&CAVE&&CAVE.lg&&(p.lg=CAVE.lg.find(L=>p.x>=L.x0-2&&p.x<=L.x1+2&&y0<=L.y+.01&&p.y>=L.y))){land=p.lg.y;p.up=false;}
     else if(p.y>=ly||(was&&!p.up&&p.vy>=0&&ly-p.y<8)){land=ly;p.up=false;}
   }else{const TY=GROUND-TWH,DY=GROUND-24,onDeck=!p.inside&&Math.abs(p.x-(veh.x-34))<=12;p.deck=false;if(!p.inside&&p.vy>=0&&y0<=TY+.01&&p.y>=TY&&p.drop<=0&&bcamps.some(c=>Math.abs(p.x-(c.x+72))<=13))land=TY;else if(onDeck&&p.vy>=0&&y0<=DY+.01&&p.y>=DY&&p.drop<=0){land=DY;p.deck=true;}else if(p.y>=GROUND)land=GROUND;
     if(!p.inside&&p.y<GROUND-1&&p.y>=DY-6&&onDeck&&p.x>veh.x-24){p.x=veh.x-24;if(p.vx>0)p.vx=0;}}
@@ -1754,6 +1762,9 @@ function drawCaveInterior(a){
     ctx.fillStyle='#2c3644';ctx.fillRect(ex,top,1,h);ctx.fillStyle='#232c38';ctx.fillRect(a<b?ex+1:ex-1,top+1,1,h-1);
     for(let yy=top+4;yy<top+h-2;yy+=5+Math.floor(hash(yy*1.3+x)*4)){ctx.fillStyle='#465468';ctx.fillRect(a<b?ex:ex-1,yy,2,1);}
     ctx.fillStyle='#8fb0d8';ctx.fillRect(a<b?ex-1:ex-1,top,3,1);}
+  if(CAVE&&CAVE.lg)for(const L of CAVE.lg){const w=L.x1-L.x0;ctx.fillStyle='#1b222c';ctx.fillRect(L.x0,L.y,w,4);ctx.fillStyle='#2c3644';ctx.fillRect(L.x0,L.y,w,1);ctx.fillStyle='#232c38';ctx.fillRect(L.x0+1,L.y+1,w-2,2);
+    for(let x=L.x0;x<L.x1;x++){if(hash(x*1.9+L.y)>.78){ctx.fillStyle='#8fb0d8';ctx.fillRect(x,L.y-1,1,1);}if(hash(x*.7+L.y)>.72){ctx.fillStyle='#1b222c';ctx.fillRect(x,L.y+4,1,1+Math.floor(hash(x*2.1+L.y)*3));}}
+    ctx.fillStyle='#465468';ctx.fillRect(L.x0,L.y+1,1,2);ctx.fillRect(L.x1-1,L.y+1,1,2);}
   drawCrystals();
   // obere Ebene: gewachsener Steinboden, unter dem es weitergeht
   for(let x=CX0;x<CX1;x++){if(OPEN&&x>=FX&&x<FX+HW)continue;ctx.fillStyle='#2c3644';ctx.fillRect(x,GROUND,1,1);
@@ -2119,6 +2130,7 @@ function step(dt){
    else if(I.placeP&&p.onGround&&!p.inside&&p.st!=='dead'&&p.st!=='door'){const h=held();if(h==='torch')placeTorch();
      else if(h==='campfire'||h==='tent'){const cm={id:cli()?0:++WID,x:Math.round(p.x+p.face*10),y:p.y,kind:h==='tent'?'tent':'fire',life:T.fireLife,max:T.fireLife};if(cli())netSend('camp',[cm.kind,cm.x,cm.y]);camps.push(cm);if(--hn[sel]<=0)inv[sel]=null;rumble(50,.3);}}}
   if(I.downP&&p.up&&p.onGround&&!p.inside&&inTrap(p.x))doDrop();
+  else if(I.downP&&!p.up&&p.onGround&&!p.inside&&p.y>GROUND+3&&p.y<lowY(p.x)-4)doDrop();
   if(I.downP&&p.onGround&&p.y<GROUND-20)doDrop();
   // Fackel: entfachen mit Funken, löschen mit Rauch
   p.tt+=dt;
@@ -2141,7 +2153,7 @@ function step(dt){
   stepVehicle(dt);stepDrops(dt);stepInsanity(dt);stepDeer(dt);stepCamps(dt);
   {const q=clamp(((p.ins||0)-35)/55,0,1);if(MODE==='game'&&!p.inside&&q>0&&Math.random()<dt*q*32)parts.push({x:camX+Math.random()*W,y:GROUND-1,vx:(Math.random()-.5)*6,vy:-6-Math.random()*10,g:-3,life:1.6+Math.random()*1.8,col:Math.random()<.6?'#5a2a3a':'#7a2a30'});
    const rq=.25+clamp((p.ins||0)/30,0,1)*.75;for(const r of roots)if(Math.abs(r.x-p.x)<W&&Math.random()<dt*(.8+r.lv*.7)*rq)parts.push({x:r.x+(Math.random()-.5)*(6+r.lv*5),y:GROUND-2,vx:(Math.random()-.5)*5,vy:-8-Math.random()*12,g:-3,life:1.4+Math.random()*1.6,col:Math.random()<.5?'#7a2a30':'#4a2333'});}
-  if(hostSide())coalT-=dt;if(coalT<=0){coalT=5+Math.random()*4;if(coals.length<7)spawnCoal();}
+  if(hostSide())coalT-=dt;if(coalT<=0){coalT=5+Math.random()*4;if(coals.length<9)spawnCoal();}
   stepEnemies(dt);
   stepGusts(dt);
   enemies=enemies.filter(e=>!e.gone&&!(e.st==='dead'&&e.t>.2));
