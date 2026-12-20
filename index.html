@@ -128,6 +128,9 @@ kbd{color:var(--text)}
 .ov button:focus,.ov input:focus{outline:1px solid #f6f9fb;outline-offset:2px;border-color:#f6f9fb;background:rgba(201,212,222,.12)}
 .ov button:disabled{color:var(--dim)}
 .ov canvas.chPrev{width:120px;height:132px;image-rendering:pixelated;align-self:center;border:1px solid var(--line);background:#12171e}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:30;padding:10px 18px;border:1px solid #f6f9fb;background:rgba(10,14,19,.9);color:var(--text);font:500 14px/1 var(--mono);opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#pSave{white-space:pre-line;height:auto;min-height:44px;padding:8px 14px;line-height:1.35;font-size:12px;word-break:break-all}
 .ov p{margin:0;font:500 12px/1.4 var(--mono);color:var(--dim);text-align:center;min-height:17px}
 .ov ul{list-style:none;margin:0;padding:0;font:500 13px/1.7 var(--mono);color:var(--text);text-align:center}
 .ov #mCode{font-size:20px;letter-spacing:.3em;text-indent:.3em;color:var(--text)}
@@ -172,8 +175,9 @@ kbd{color:var(--text)}
     </div>
     <div id="pause" class="ov" hidden>
       <h1>PAUSED</h1>
-      <div class="col"><button type="button" id="pResume">Resume</button><p id="pTokL">Save code</p><input id="pTok" readonly hidden aria-label="Save code"><button type="button" id="pSave">Copy</button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
+      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
+    <div id="toast" role="status" aria-live="polite"></div>
     <div id="touch">
       <div><button type="button" data-t="l">◀</button><button type="button" data-t="r">▶</button></div>
       <div><button type="button" data-t="run">Laufen</button><button type="button" data-t="down">▼</button><button type="button" data-t="torch">Fackel</button><button type="button" data-t="act">△</button><button type="button" data-t="roll">Rolle</button><button type="button" data-t="atk">Hieb</button><button type="button" data-t="jump">▲</button></div>
@@ -325,7 +329,8 @@ function syncPanel(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(T));}catch(e){}}
 let paused=false;
-function setPause(v){if(inMenu)v=false;paused=v;{const a=document.getElementById('pSave'),b=document.getElementById('pTok'),on=v&&MODE==='game'&&!netOn;a.textContent='Copy';a.hidden=!on;b.hidden=!on;document.getElementById('pTokL').hidden=!on;if(on){b.value='';saveToken().then(t=>{b.value=t;});}}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1600);}
+function setPause(v){if(inMenu)v=false;paused=v;{const a=document.getElementById('pSave'),on=v&&MODE==='game'&&!netOn;a.hidden=!on;if(on){a.textContent='Save code …';a.dataset.t='';saveToken().then(t=>{a.dataset.t=t;a.textContent='Save code · press to copy\n'+t.slice(0,56)+'…';});}}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
 function toggleEditor(){if(inMenu||MODE!=='editor')return;panel.classList.toggle('open');fit();}
 document.getElementById('edBtn').onclick=()=>{if(inMenu)return;if(MODE==='editor')toggleEditor();else setPause(!paused);};
 
@@ -1746,19 +1751,24 @@ const $=id=>document.getElementById(id),msg=t=>{$('mMsg').textContent=t;};
 function netSend(type,arg){if(netOn&&!isHost){netEv.push([++evId,type,arg]);if(netEv.length>8)netEv.shift();}}
 function netClose(){if(NR){try{NR.leave();}catch(e){}}NR=null;netOn=false;isHost=false;peers={};netEv=[];seenEv={};goSeed=0;lastGo=0;seenX={};hitOut=[];killOut=[];bvOut=[];netEn=null;insTs={};}
 function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej({type:'script'});document.head.appendChild(el);});}
-// Link-Lobby ausserhalb von Claude: der Host ist die Mitte, alle anderen verbinden sich direkt mit ihm (PeerJS, ohne Konto).
-async function peerRoom(code,host){if(!window.Peer)await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
-  const hid='hypothermia-lobby-'+code;let cb=null,err=null,table={},conns=[],closed=false;
-  msg(host?'Opening the lobby …':'Looking for the lobby …');
-  const peer=await new Promise((res,rej)=>{const P=host?new Peer(hid):new Peer();P.on('open',()=>res(P));P.on('error',e=>rej(e));setTimeout(()=>{try{P.destroy();}catch(e){}rej({type:'server-timeout'});},20000);});
-  const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===peer.id,presence:table[k]}))});};
-  table[peer.id]={};
-  if(host)peer.on('connection',c=>{if(conns.length>=3){c.on('open',()=>{c.send({full:1});setTimeout(()=>c.close(),300);});return;}conns.push(c);
-      c.on('data',d=>{if(d&&d.p){table[c.peer]=d.p;emit();}});c.on('close',()=>{conns=conns.filter(x=>x!==c);delete table[c.peer];emit();});});
-  else{msg('Lobby found. Connecting to the host …');const c=peer.connect(hid,{reliable:true,serialization:'json'});await new Promise((res,rej)=>{c.on('open',res);c.on('error',e=>rej({type:'direct-failed'}));peer.on('error',e=>rej(e));setTimeout(()=>{try{peer.destroy();}catch(e){}rej({type:'direct-timeout'});},20000);});conns=[c];
-    c.on('data',d=>{if(d&&d.full){closed=true;if(err)err('full');}else if(d&&d.l){const me=table[peer.id];table=d.l;table[peer.id]=me;emit();}});c.on('close',()=>{if(!closed&&err)err();});}
-  peer.on('disconnected',()=>{if(!closed)try{peer.reconnect();}catch(e){}});
-  return{onPeers(f,e){cb=f;err=e;emit();},presence(o){table[peer.id]=o;if(host){for(const c of conns)if(c.open)c.send({l:table});emit();}else if(conns[0]&&conns[0].open)conns[0].send({p:o});return Promise.resolve();},leave(){closed=true;try{peer.destroy();}catch(e){}}};}
+// Link-Lobby ausserhalb von Claude: alle senden ihren Stand ueber einen oeffentlichen Vermittler (MQTT ueber WebSocket, ohne Konto).
+// Das geht aus jedem Netz, weil es eine normale ausgehende Verbindung ist und keine direkte zwischen zwei Geraeten.
+const RELAYS=window.RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+async function relayRoom(code,host){if(!window.mqtt)await loadScript(window.MQTT_SRC||'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');
+  let bi=parseInt(code.slice(4),10)-1,base=code.slice(0,4);const id=Math.random().toString(36).slice(2,10);
+  const dial=u=>new Promise((res,rej)=>{let done=false;const c=mqtt.connect(u,{clientId:'hypo-'+id,clean:true,connectTimeout:7000,reconnectPeriod:0,keepalive:20});
+    c.on('connect',()=>{if(!done){done=true;res(c);}});const bad=()=>{if(!done){done=true;try{c.end(true);}catch(e){}rej({type:'server-timeout'});}};c.on('error',bad);c.on('close',bad);setTimeout(bad,8000);});
+  let cl=null;msg(host?'Opening the lobby …':'Looking for the lobby …');
+  if(host){for(let k=0;k<RELAYS.length&&!cl;k++){try{cl=await dial(RELAYS[k]);bi=k;}catch(e){}}if(!cl)throw{type:'server-timeout'};}
+  else{if(!(bi>=0&&bi<RELAYS.length))throw{type:'peer-unavailable'};cl=await dial(RELAYS[bi]);}
+  cl.options.reconnectPeriod=2000;const root='hypothermia/v1/'+base+'/',table={},seen={};let cb=null,err=null,closed=false,lastPub=0;table[id]={};
+  const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===id,presence:table[k]}))});};
+  cl.on('message',(t,pl)=>{const k=t.slice(root.length);if(k===id||!/^[a-z0-9]{4,12}$/.test(k))return;const txt=pl.toString();if(!txt){delete table[k];delete seen[k];emit();return;}try{table[k]=JSON.parse(txt);seen[k]=Date.now();emit();}catch(e){}});
+  cl.on('connect',()=>cl.subscribe(root+'+'));await new Promise((res,rej)=>cl.subscribe(root+'+',e=>e?rej({type:'server-timeout'}):res()));
+  const iv=setInterval(()=>{const now=Date.now();let ch=false;for(const k in seen)if(now-seen[k]>6000){delete seen[k];delete table[k];ch=true;}if(ch)emit();},1000);
+  if(!host){msg('Lobby found. Connecting to the host …');const t0=Date.now();while(!Object.keys(table).some(k=>k!==id&&table[k]&&table[k].h)){if(Date.now()-t0>9000){clearInterval(iv);try{cl.end(true);}catch(e){}throw{type:'peer-unavailable'};}cl.publish(root+id,JSON.stringify({n:netName,h:0}));await new Promise(r=>setTimeout(r,400));}
+    if(Object.keys(table).length>4){clearInterval(iv);try{cl.end(true);}catch(e){}throw{type:'full'};}}
+  return{code:base+(bi+1),onPeers(f,e){cb=f;err=e;emit();},presence(o){table[id]=o;if(cl.connected)cl.publish(root+id,JSON.stringify(o));return Promise.resolve();},leave(){closed=true;clearInterval(iv);try{cl.publish(root+id,'');cl.end();}catch(e){}}};}
 // Nur zum Pruefen mit zwei Fenstern auf einem Rechner (?net=bc)
 function bcRoom(code){const id=Math.random().toString(36).slice(2,8),ch=new BroadcastChannel('hypo-'+code);let cb=null;const table={};table[id]={};
   const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===id,presence:table[k]}))});};ch.onmessage=e=>{table[e.data.id]=e.data.p;emit();};
@@ -1767,7 +1777,7 @@ async function netOpen(code,host){msg('Connecting …');let room=null;NR=null;
   if(/[?&]net=bc/.test(location.search))NR=bcRoom(code);
   else{try{if(window.claude&&claude.use)room=await Promise.race([claude.use('room'),new Promise(r=>setTimeout(()=>r(null),8000))]);}catch(e){}
     if(room){try{NR=await room.join('hypo-'+code);}catch(e){msg('Could not open the lobby ('+((e&&e.code)||'error')+').');return false;}}
-    else{try{NR=await peerRoom(code,host);}catch(e){const t=e&&e.type;msg(t==='peer-unavailable'?'No lobby with this code. Check the code or ask the host to open it again.':t==='unavailable-id'?'This code is taken. Try again.':t==='script'?'The lobby could not be loaded. Check your connection.':t==='server-timeout'?'The connection server did not answer. This view or network blocks it — open the game on the GitHub page and try again.':t==='direct-timeout'||t==='direct-failed'?'The lobby exists, but the direct connection to the host failed. Try both devices on the same Wi-Fi. In Brave, allow WebRTC (Shields off for this page).':'Could not connect ('+(t||'error')+'). Try again.');NR=null;return false;}}}
+    else{try{NR=await relayRoom(code,host);if(NR.code)code=NR.code;}catch(e){const t=e&&e.type;msg(t==='full'?'This lobby is full (4 players).':t==='peer-unavailable'?'No lobby with this code. Check the code or ask the host to open it again.':t==='unavailable-id'?'This code is taken. Try again.':t==='script'?'The lobby could not be loaded. Check your connection.':t==='server-timeout'?'The connection server did not answer. Try again in a moment. Inside Claude this view may block it — use the GitHub page.':'Could not connect ('+(t||'error')+'). Try again.');NR=null;return false;}}}
   netOn=true;isHost=host;netCode=code;peers={};
   NR.onPeers(ch=>{const seen={};let list=[];for(const pe of ch.peers){if(pe.kind!=='viewer')continue;const pr=pe.presence||{};list.push((typeof pr.n==='string'?pr.n.slice(0,14):'Player')+(pr.h?' (host)':'')+(pe.sameTab?' — you':''));
       if(pe.sameTab){myKey=pe.peer;continue;}const q=peers[pe.peer]||(peers[pe.peer]={x:0,y:GROUND,t:0,ph:0,init:false});q.pr=pr;seen[pe.peer]=1;}
@@ -1818,16 +1828,16 @@ function menuInit(){
   $('mCont').onclick=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(SAVEK));}catch(e){}if(!restore(o)){try{localStorage.removeItem(SAVEK);}catch(e){}menuShow('main');}};
   $('mLoad').onclick=()=>menuShow('tok');$('mTokBack').onclick=()=>menuShow('main');
   $('mTokGo').onclick=async()=>{if(!(await loadToken($('mTok').value)))$('mTokMsg').textContent='This code does not work. Copy it again in full.';else $('mTok').value='';};
-  $('pSave').onclick=async()=>{const el=$('pTok'),t=el.value||await saveToken();el.value=t;el.select();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e2){}}$('pSave').textContent=ok?'Copied':'Select the code and copy it';$('pSave').focus();};
+  $('pSave').onclick=async()=>{const t=$('pSave').dataset.t||await saveToken();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}toast(ok?'Save code copied':'Copying is blocked here');$('pSave').focus();};
   $('mEd').onclick=()=>startMode('editor',1);
   $('mHost').onclick=()=>menuShow('host');$('mJoin').onclick=()=>menuShow('join');
   $('mBack').onclick=()=>{netClose();menuShow('main');};
   try{$('mName').value=localStorage.getItem('hypothermia-name')||'';}catch(e){}
   $('mGo').onclick=async()=>{netName=($('mName').value||'Player').trim().slice(0,14)||'Player';try{localStorage.setItem('hypothermia-name',netName);}catch(e){}
     if(lobbyKind==='host'){if(!netOn){const A='abcdefghjkmnpqrstuvwxyz';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];$('mGo').disabled=true;
-        if(await netOpen(c,true)){$('mCode').textContent=c.toUpperCase();const link=location.href.split(/[?#]/)[0]+'?join='+c;$('mLink').textContent=link;$('mLink').hidden=false;$('mCopy').hidden=false;$('mCopy').onclick=()=>{try{navigator.clipboard.writeText(link);msg('Link copied.');}catch(e){msg('Copy the link above by hand.');}};msg('Send the link or the code to up to three others, then start the game.');$('mGo').textContent='Start game';}$('mGo').disabled=false;}
+        if(await netOpen(c,true)){$('mCode').textContent=netCode.toUpperCase();const link=location.href.split(/[?#]/)[0]+'?join='+netCode;$('mLink').textContent=link;$('mLink').hidden=false;$('mCopy').hidden=false;$('mCopy').onclick=()=>{try{navigator.clipboard.writeText(link);msg('Link copied.');}catch(e){msg('Copy the link above by hand.');}};msg('Send the link or the code to up to three others, then start the game.');$('mGo').textContent='Start game';}$('mGo').disabled=false;}
       else{goSeed=1+((Math.random()*1e9)|0);startMode('game',goSeed);}}
-    else{const c=($('mCodeIn').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){msg('Enter the four-letter code from the host.');return;}
+    else{const c=($('mCodeIn').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){msg('Enter the code from the host.');return;}
       $('mGo').disabled=true;if(await netOpen(c,false)){msg('Joined. Waiting for the host to start …');}else $('mGo').disabled=false;}};
   $('eAgain').onclick=endAgain;$('eMenu').onclick=()=>toMenu();
   $('pResume').onclick=()=>setPause(false);$('pSliders').onclick=()=>{setPause(false);toggleEditor();};$('pQuit').onclick=()=>toMenu();
