@@ -468,7 +468,7 @@ let CX0=455,CX1=735,CXC=595,FX=505,LOWX=800;const RAMP=180,DEEP=90;
 const house={light:true,loot:false,table:[]},rack={n:3};
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const WEAPON={sword:1,crowbar:1,spear:2},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1},NAMES={ration:'Ration',meat:'Meat',spear:'Spear',bandage:'Bandage',campfire:'Campfire',tent:'Tent',crowbar:'Crowbar',sword:'Sword',torch:'Torch',coal:'Coal',wood:'Wood',metal:'Metal',bio:'Biomass',fiber:'Fibre',escrap:'E-scrap'};
-const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'||it==='ration'?'Stills hunger and brings back lost stamina. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.'):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.'));
+const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'||it==='ration'?'Stills some hunger and brings back part of the lost stamina. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.'):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.'));
 let hl=[0,0,0,0,0],camps=[],corpses=[],copen=false,ccur=0,bandT=70;
 function give(it,n,life){let k=STACK[it]?inv.indexOf(it):-1;if(k>=0){hn[k]+=n;return k;}k=inv.indexOf(null);if(k<0)return -1;inv[k]=it;hn[k]=n;if(it==='torch')hl[k]=life||T.torchLife;return k;}
 function giveAny(it,n){let k=give(it,n);if(k>=0)return true;k=STACK[it]?bag.findIndex(q=>q&&q.it===it):-1;if(k>=0){bag[k].n+=n;return true;}k=bag.indexOf(null);if(k<0)return false;bag[k]={it,n};return true;}
@@ -665,7 +665,7 @@ function stepInsanity(dt){if(p.st==='dead')return;
     p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+nightAmt())*(lit?.75:1));}
   if(netOn&&!isHost)return;
   const P=players().filter(q=>q.alive),n=Math.max(1,P.length);if(!P.length)return;
-  if(MODE==='game'&&P.some(q=>!q.inside&&q.x>CX1+40)){bandT-=dt;if(bandT<=0){bandT=50+Math.random()*50;const nb=enemies.filter(e=>e.type==='b'&&!e.camp).length,a=P[Math.floor(Math.random()*P.length)];
+  if(MODE==='game'&&P.some(q=>!q.inside&&q.x>CX1+40)){bandT-=dt;if(bandT<=0){bandT=35+Math.random()*40;const nb=enemies.filter(e=>e.type==='b'&&!e.camp).length,a=P[Math.floor(Math.random()*P.length)];
       if(nb<1+n){for(let i=0;i<n;i++)spawnEnemy('b',netOn?a.x:undefined);if(Math.random()<.4)spawnEnemy('b',netOn?a.x:undefined);}}}
   for(const q of P){if(q.ins<25||q.inside)continue;const id=q.k||'me',RN=roots.filter(r=>Math.abs(r.x-q.x)<320),nc=Math.min(3,RN.reduce((a,r)=>a+r.lv,0)/2),cap=Math.min(6,1+Math.floor((q.ins-25)/15)+Math.floor(nc));
     if(insTs[id]===undefined)insTs[id]=35;
@@ -761,7 +761,7 @@ function stepTemp(dt){
   if(p.st==='dead')return;
   const n=nightAmt(),cave=caveF>.5,dep=clamp((p.y-GROUND)/DEEP,0,1);
   let tg=.56-n*.2-T.storm*.16;
-  if(cave)tg=Math.min(.5,.56-n*.2)-dep*.52;
+  if(cave)tg=Math.min(.5,.56-n*.2)-dep*.22;
   if(p.inside)tg=Math.max(tg,.5)+(house.light?.06:0);
   const fd=Math.abs(p.x-BARREL),fr=T.healRange*1.6;if(!p.inside&&fd<fr)tg+=.4*(1-fd/fr);
   if(!p.inside)for(const c of camps){const d=Math.abs(c.x-p.x);if(Math.abs(c.y-p.y)>24)continue;if(c.kind==='fire'&&d<fr)tg+=.36*(1-d/fr);else if(c.kind==='tent'&&d<16)tg+=.24;}
@@ -1692,7 +1692,7 @@ function step(dt){
   if(p.crouch&&(p.run&&I.x||!p.onGround||p.st==='dead'||p.inside))p.crouch=false;
   if(I.atkP&&fuelOf(held())&&!p.inside&&p.y<GROUND+2&&Math.abs(p.x-(veh.x-22))<20){I.atkP=false;addCoal();}
   if(I.atkP&&held()==='torch'){I.atkP=false;I.torchP=true;}
-  if(I.atkP&&(held()==='meat'||held()==='ration')){I.atkP=false;if(p.st!=='dead'&&p.food<.98){p.food=Math.min(1,p.food+.5);spend(held(),1);if(--hn[sel]<=0)inv[sel]=null;burst(p.x,p.y-12,8,'#b4a596',40,-40,.4);rumble(60,.4);}}
+  if(I.atkP&&(held()==='meat'||held()==='ration')){I.atkP=false;if(p.st!=='dead'&&p.food<.98){p.food=Math.min(1,p.food+.3);spend(held(),1);if(--hn[sel]<=0)inv[sel]=null;burst(p.x,p.y-12,8,'#b4a596',40,-40,.4);rumble(60,.4);}}
   if(I.atkP&&held()==='bandage'){I.atkP=false;if(p.hp<5&&p.st!=='dead'){p.hp++;if(--hn[sel]<=0)inv[sel]=null;burst(p.x,p.y-12,10,'#f4f8fb',40,-40,.5);rumble(60,.4);}}
   if(vopen&&(copen||uiOther===vinv)&&!p.inside&&p.onGround&&Math.abs(veh.v)>.3)p.x+=veh.v*dt;
   stepPlayer(dt);
