@@ -137,7 +137,26 @@ kbd{color:var(--text)}
 .ov ul{list-style:none;margin:0;padding:0;font:500 13px/1.7 var(--mono);color:var(--text);text-align:center}
 .ov #mCode{font-size:20px;letter-spacing:.3em;text-indent:.3em;color:var(--text)}
 #end{background:rgba(11,15,20,.6);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
-#end #eStats{white-space:pre-line;color:var(--text);font-size:13px;line-height:1.5;max-width:560px;margin-bottom:10px}
+#eCard{width:min(580px,100%);box-sizing:border-box;border:1px solid var(--line);background:linear-gradient(180deg,rgba(17,24,32,.86),rgba(10,14,19,.86));padding:22px 24px 20px;display:flex;flex-direction:column;gap:14px;margin-bottom:6px;text-align:center;animation:eIn .45s ease-out both}
+@keyframes eIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#end h1{margin:0}#end.won h1{color:#f6f9fb}#end.lost h1{color:#d9a0a8}
+#eKick{font:500 10px/1 var(--mono);letter-spacing:.3em;text-indent:.3em;color:var(--dim);min-height:0}#eCause{font:500 12px/1.4 var(--mono);color:var(--dim);margin-top:-8px}
+#eBody{display:flex;flex-direction:column;gap:16px;text-align:left}
+.eRoute .tr{position:relative;height:8px;border:1px solid var(--line);background:#12171e}
+.eRoute .fi{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2a3644,#8fa3b3);animation:eFill 1s .25s ease-out both;transform-origin:left}
+@keyframes eFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.eRoute .mk{position:absolute;top:-4px;width:2px;height:14px;transform:translateX(-50%)}.eRoute .mk.c{background:#465468}.eRoute .mk.h{background:#b4a596;width:4px;height:4px;top:-8px}.eRoute .mk.b{background:#a0606b;width:4px;height:4px;top:-8px}
+.eRoute .me{position:absolute;top:50%;width:8px;height:8px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #0a0e13;background:#f6f9fb}#end.lost .eRoute .me{background:var(--mad)}
+.eRoute .lb{display:flex;justify-content:space-between;margin-top:7px;font:500 10px/1 var(--mono);letter-spacing:.14em;color:var(--dim)}
+.eTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.eTiles div{border-top:1px solid var(--line);padding-top:8px;animation:eIn .4s ease-out both}.eTiles div:nth-child(2){animation-delay:.06s}.eTiles div:nth-child(3){animation-delay:.12s}.eTiles div:nth-child(4){animation-delay:.18s}
+.eTiles small{display:block;font:500 9px/1 var(--mono);letter-spacing:.24em;color:var(--dim);margin-bottom:7px}.eTiles strong{font:600 20px/1 var(--mono);color:var(--text)}
+.eTiles i{display:block;height:3px;margin-top:8px;background:#1b222c}.eTiles i b{display:block;height:100%;background:var(--mad)}
+.eSec small{display:block;font:500 9px/1 var(--mono);letter-spacing:.24em;color:var(--dim);margin-bottom:8px}
+.eChips{display:flex;flex-wrap:wrap;gap:6px}.eChips span{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 6px;border:1px solid var(--line);background:rgba(201,212,222,.04);font:500 12px/1 var(--mono);color:var(--text)}
+.eChips span em{font-style:normal;color:var(--dim)}.eChips svg{width:14px;height:14px;shape-rendering:crispEdges}.eChips .dot{width:8px;height:8px;margin:0 3px}
+.eChips .none{border-style:dashed;color:var(--dim)}
+@media (max-width:520px){.eTiles{grid-template-columns:repeat(2,1fr)}}
 #pause{background:rgba(11,15,20,.55);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:0 12px 12px;pointer-events:none;z-index:3}
 #touch.on{display:flex}
@@ -171,8 +190,7 @@ kbd{color:var(--text)}
       <div class="col" id="mLobby" hidden><p id="mCode"></p><p id="mLink" hidden></p><button type="button" id="mCopy" hidden>Copy invite link</button><input id="mName" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"><input id="mCodeIn" maxlength="6" placeholder="Code" aria-label="Lobby code" autocomplete="off"><canvas class="chPrev" width="40" height="44" aria-hidden="true"></canvas><button type="button" data-ch="body"></button><button type="button" data-ch="fit"></button><button type="button" id="mGo">Start</button><ul id="mPeers"></ul><p id="mMsg"></p><button type="button" id="mBack">Back</button></div>
     </div>
     <div id="end" class="ov" hidden>
-      <h1 id="eTitle">YOU DIED</h1>
-      <p id="eStats"></p>
+      <div id="eCard"><p id="eKick"></p><h1 id="eTitle">YOU DIED</h1><p id="eCause"></p><div id="eBody"></div></div>
       <div class="col"><button type="button" id="eRevive">Revive (test)</button><button type="button" id="eAgain">New run</button><button type="button" id="eMenu">Main menu</button></div>
     </div>
     <div id="pause" class="ov" hidden>
@@ -477,12 +495,12 @@ let enemies=[],parts=[],fp=[];
 let BARREL=176,TANK=40,RACK=236,HX=340;const HL=52,FW=88,SW=18,HH=46;
 let CX0=455,CX1=735,CXC=595,FX=505,LOWX=800,RAMP=180,DEEP=90,DROP=0,CEND=800,CAVES=[],CAVE=null;
 // Mehrere Hoehlen: die Hoehle, bei der der Spieler gerade ist, bestimmt die Werte oben
-function useCave(c){if(!c)return;if(!c.fl)buildCave(c);CAVE=c;CX0=c.x0;CX1=c.x0+280;CXC=c.x0+140;FX=c.x0+50;LOWX=c.x0+345;DEEP=c.deep;RAMP=c.ramp;DROP=c.drop||0;CEND=LOWX+(DROP?c.dlen:0);}
+function useCave(c){if(!c)return;if(!c.fl)buildCave(c);CAVE=c;CX0=c.x0;CX1=c.x0+280;CXC=c.x0+140;FX=c.x0+50;LOWX=c.x0+345+(c.ext||0);DEEP=c.deep;RAMP=c.ramp;DROP=c.drop||0;CEND=LOWX+(DROP?c.dlen:0);}
 function caveNear(x){let b=null,bd=1e9;for(const c of CAVES){const d=Math.abs(x-(c.x0+(c.drop?260:180)));if(d<bd){bd=d;b=c;}}return b;}
-function caveEnd(c){return c.x0+345+(c.drop?c.dlen:0);}
+function caveEnd(c){return c.x0+345+(c.ext||0)+(c.drop?c.dlen:0);}
 // Hoehlenprofil: Boden und Decke pro Pixel. Abstieg mit Absatz und Stufe, unten wellig mit Felsblock, in der tiefen Hoehle ein Schacht mit Zwischenabsatz.
 // Jede Stufe ist hoechstens so hoch, dass man sie springend schafft (der Schacht kletternd oder ueber den Absatz): man kommt ueberall wieder hinauf.
-function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295,n=caveEnd(c)-fx+1,fl=new Float32Array(n),ce=new Float32Array(n),D=c.deep,R=c.ramp;
+function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295+(c.ext||0),n=caveEnd(c)-fx+1,fl=new Float32Array(n),ce=new Float32Array(n),D=c.deep,R=c.ramp;
   const la=Math.round(R*(.28+r()*.14)),lw=14+Math.round(r()*10),da=Math.round(R*(.62+r()*.12)),dd=9+Math.round(r()*8),sl=(D-dd)/(R-lw);
   let y=0;for(let i=0;i<=R;i++){if(!(i>=la&&i<la+lw))y+=sl;if(i===da)y+=dd;fl[i]=Math.min(D,Math.round(y));}
   // Schacht: kurz flach, dann senkrecht hinunter mit einem Absatz. Hinauf geht es nur kletternd.
@@ -494,7 +512,7 @@ function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295,n=caveEnd(c)-fx+
   // Offene Hoehle ohne Felsdom: ein Loch im Boden, so breit, dass man darin ganz unter die Erde kommt
   if(c.open){let i=0;while(i<n-1&&fl[i]<28)i++;c.hw=Math.min(84,Math.max(i+6,sw+6));}
   c.ent=Math.max(c.open?c.hw:0,sw?sw+6:0);
-  c.fl=fl;c.ce=ce;c.cry=[];for(let k=0;k<5+(c.drop?3:0);k++){const i=Math.round(R*.5+r()*(n-1-R*.5)),top=r()<.55;c.cry.push({x:fx+i,top,s:2+Math.round(r()*3),seed:r()*9});}}
+  c.fl=fl;c.ce=ce;c.cry=[];for(let k=0;k<5+(c.drop?3:0)+Math.round((c.ext||0)/50);k++){const i=Math.round(R*.5+r()*(n-1-R*.5)),top=r()<.55;c.cry.push({x:fx+i,top,s:2+Math.round(r()*3),seed:r()*9});}}
 function inDome(x){return CAVES.some(c=>!c.open&&x>c.x0&&x<c.x0+280);}
 // Strom im Haus nur mit laufendem Generator: gen 0 = keiner, 1 = intakt, 2 = kaputt; pw = Restlaufzeit in s
 const rack={n:3},GEN_COAL=240,GEN_MAX=960;
@@ -517,7 +535,7 @@ function useMat(it,n){for(let i=0;i<5&&n>0;i++)if(inv[i]===it){const d=STACK[it]
   for(let i=0;i<bag.length&&n>0;i++){const q=bag[i];if(q&&q.it===it){const d=Math.min(n,q.n);q.n-=d;n-=d;if(q.n<=0)bag[i]=null;}}}
 const RECIPES=[{it:'torch',c:{wood:1,fiber:1}},{it:'bandage',c:{fiber:2}},{it:'ration',c:{bio:4}},{it:'spear',c:{wood:2,metal:1}},{it:'campfire',c:{wood:3,coal:1}},{it:'tent',c:{fiber:4,wood:2}}];
 const canCraft=r=>Object.keys(r.c).every(m=>countMat(m)>=r.c[m]);
-function craft(r){if(!canCraft(r))return;sfx('pickup',{vol:.6,rate:.85});for(const m in r.c)useMat(m,r.c[m]);if(!giveAny(r.it,1)){for(const m in r.c)giveAny(m,r.c[m]);return;}for(const m in r.c)spend(m,r.c[m]);rumble(60,.4);burst(veh.x-70,GROUND-34,8,'#b4c0cb',40,120,.4);}
+function craft(r){if(!canCraft(r))return;sfx('pickup',{vol:.6,rate:.85});for(const m in r.c)useMat(m,r.c[m]);if(!giveAny(r.it,1)){for(const m in r.c)giveAny(m,r.c[m]);return;}for(const m in r.c)spend(m,r.c[m]);rumble(60,.4);burst(veh.x-34,GROUND-32,8,'#b4c0cb',40,120,.4);}
 let uiOther=null,uiName='',ua='c',ur=1,uc=0,uiHeld=null;
 const stats={kills:{w:0,s:0,b:0},got:{},used:{},t:0};let ended=false;
 const gain=(it,n)=>{stats.got[it]=(stats.got[it]||0)+n;sfx('pickup',{vol:.6,gap:.07});},spend=(it,n)=>{stats.used[it]=(stats.used[it]||0)+n;};
@@ -629,11 +647,12 @@ function genWorld(mode,seed){MODE=mode;SEED=seed;const r=rng(seed);trees=[];item
   if(mode==='editor'){LEFT=640;WORLD=880;TANK=40;BARREL=176;RACK=236;HOUSES=[mkHouse(340,1)];CAVES=[{x0:455,deep:90,ramp:180}];VMIN=-558;VMAX=-16;
     boxes=[{x:112,type:'w',shake:0,label:'Spawn 1 Wanderer'},{x:86,type:'s',shake:0,label:'Spawn 1 Stalker'},{x:136,type:'b',shake:0,label:'Spawn 1 Bandit'}];
     for(const x of [-120,-400,-455,-600])trees.push(mkTree(x,r));}
-  else{LEFT=20;WORLD=5600;TANK=60;BARREL=Math.round(1100+r()*240);RACK=BARREL+60;VMIN=250;
+  else{LEFT=20;WORLD=6300;TANK=60;BARREL=Math.round(1100+r()*240);RACK=BARREL+60;VMIN=250;
     // Drei Hoehlen bis zum ersten Checkpoint, die mittlere ist tiefer und hat einen Schacht in eine zweite Kammer
     // Jede Hoehle wuerfelt: Felsdom mit Durchgang oder offenes Loch mit Brocken; langer Abgang, steiler Abgang oder senkrechter Schacht
     const kind=()=>{const q=r();return q<.4?{ramp:Math.round(150+r()*90)}:q<.75?{ramp:Math.round(70+r()*50)}:{ramp:40,shaft:1};};
-    CAVES=[Object.assign({x0:Math.round(2330+r()*120),deep:90,open:r()<.5},kind()),Object.assign({x0:0,deep:125,drop:70,dlen:170,open:r()<.5},kind()),Object.assign({x0:0,deep:80,open:r()<.5},kind())];
+    // Hoehlen sind gross: tief und mit langer unterer Kammer (ext)
+    CAVES=[Object.assign({x0:Math.round(2330+r()*120),deep:Math.round(110+r()*40),ext:Math.round(r()*160),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(150+r()*30),drop:Math.round(80+r()*30),dlen:Math.round(200+r()*60),ext:Math.round(r()*120),open:r()<.5},kind()),Object.assign({x0:0,deep:Math.round(100+r()*40),ext:Math.round(r()*160),open:r()<.5},kind())];
     if(CAVES.every(c=>c.open===CAVES[0].open))CAVES[2].open=!CAVES[0].open;
     CAVES[1].x0=Math.round(caveEnd(CAVES[0])+420+r()*120);CAVES[2].x0=Math.round(caveEnd(CAVES[1])+260+r()*100);
     const nearCave=(x,a,b)=>CAVES.some(c=>x>c.x0-a&&x<caveEnd(c)+b);VMAX=WORLD-150;boxes=[];
@@ -679,9 +698,24 @@ function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
   for(const b of boxes)b.shake=0;
 
   if(!ed)setupCamps();else{bcamps=[];arrows=[];}}
-function showEnd(won){ended=true;document.getElementById('eRevive').hidden=won;document.getElementById('eAgain').textContent='New run';uiClose();const el=document.getElementById('end'),L=(o,names)=>{const k=Object.keys(o).filter(x=>o[x]>0);return k.length?k.map(x=>(names[x]||x)+' '+o[x]).join(' · '):'none';};
-  document.getElementById('eTitle').textContent=won?'CHECKPOINT REACHED':'YOU DIED';const m=Math.floor(stats.t/60),sc=Math.floor(stats.t%60);
-  document.getElementById('eStats').textContent='Time  '+m+':'+String(sc).padStart(2,'0')+'\nInsanity  '+Math.round(p.ins||0)+'\n\nKilled  '+L(stats.kills,{w:'Wanderers',s:'Stalkers',b:'Bandits',a:'Archers',d:'Deer'})+'\n\nCollected  '+L(stats.got,NAMES)+'\n\nUsed for crafting and fuel  '+L(stats.used,NAMES);
+function showEnd(won){ended=true;document.getElementById('eRevive').hidden=won;document.getElementById('eAgain').textContent='New run';uiClose();const el=document.getElementById('end');
+  el.classList.toggle('won',!!won);el.classList.toggle('lost',!won);
+  const m=Math.floor(stats.t/60),sc=Math.floor(stats.t%60),day=1+Math.floor((stats.t+T.dayLen*.03)/T.dayLen),pc=x=>clamp((x-TANK)/(WORLD-170-TANK),0,1)*100;
+  const CAUSE={w:'Taken by a wanderer',s:'Torn down by a stalker',b:'Killed by a bandit',a:'Shot by an archer',undefined:'Shot by an archer',cold:'Froze to death',hit:'Killed in a fight'};
+  document.getElementById('eKick').textContent='DAY '+day+' · '+m+':'+String(sc).padStart(2,'0');
+  document.getElementById('eTitle').textContent=won?'CHECKPOINT REACHED':'YOU DIED';
+  document.getElementById('eCause').textContent=won?'You brought the vehicle through.':(CAUSE[stats.cause]||'The cold took you.');
+  const ENM={w:['Wanderers','#5a6674'],s:['Stalkers','#56616e'],b:['Bandits','#8a6a5a'],a:['Archers','#7a6648'],d:['Deer','#857360']};
+  const chips=(o,f)=>{const k=Object.keys(o).filter(x=>o[x]>0).sort((a,b)=>o[b]-o[a]);return k.length?k.map(f).join(''):'<span class="none">nothing</span>';};
+  const item=o=>x=>'<span>'+(ICON[x]||'')+(NAMES[x]||x)+' <em>×'+o[x]+'</em></span>';
+  const kills=Object.values(stats.kills).reduce((a,b)=>a+b,0),far=won?100:pc(stats.far||p.x),at=won?100:pc(p.x),ins=Math.round(p.ins||0);
+  let mk='';for(const c of CAVES)mk+='<i class="mk c" style="left:'+pc(c.x0+140).toFixed(1)+'%"></i>';for(const h of HOUSES)mk+='<i class="mk h" style="left:'+pc(h.x).toFixed(1)+'%"></i>';for(const c of bcamps)mk+='<i class="mk b" style="left:'+pc(c.x+60).toFixed(1)+'%"></i>';
+  document.getElementById('eBody').innerHTML=
+    '<div class="eRoute"><div class="tr"><i class="fi" style="width:'+far.toFixed(1)+'%"></i>'+mk+'<i class="me" style="left:'+at.toFixed(1)+'%"></i></div><div class="lb"><span>LAB</span><span>'+Math.round(won?100:far)+' % OF THE ROUTE</span><span>CHECKPOINT</span></div></div>'+
+    '<div class="eTiles"><div><small>TIME</small><strong>'+m+':'+String(sc).padStart(2,'0')+'</strong></div><div><small>DAYS</small><strong>'+day+'</strong></div><div><small>KILLS</small><strong>'+kills+'</strong></div><div><small>INSANITY</small><strong>'+ins+'</strong><i><b style="width:'+ins+'%"></b></i></div></div>'+
+    '<div class="eSec"><small>KILLED</small><div class="eChips">'+chips(stats.kills,x=>'<span><i class="dot" style="background:'+(ENM[x]?ENM[x][1]:'#55647a')+'"></i>'+(ENM[x]?ENM[x][0]:x)+' <em>×'+stats.kills[x]+'</em></span>')+'</div></div>'+
+    '<div class="eSec"><small>COLLECTED</small><div class="eChips">'+chips(stats.got,item(stats.got))+'</div></div>'+
+    '<div class="eSec"><small>USED FOR CRAFTING AND FUEL</small><div class="eChips">'+chips(stats.used,item(stats.used))+'</div></div>';
   el.hidden=false;document.getElementById('eAgain').focus();}
 function endAgain(){if(netOn&&!isHost){document.getElementById('eAgain').textContent='Waiting for the host …';return;}document.getElementById('end').hidden=true;ended=false;if(netOn){goSeed=1+((Math.random()*1e9)|0);startMode('game',goSeed);}else startMode('game',(Math.random()*1e9)|0);}
 // ---------- Ton: Musik als Schleife, Effekte mit Abstand und Seite ----------
@@ -698,7 +732,7 @@ function sfx(name,o){o=o||{};const ac=SND.ac,b=SND.buf[name];if(!ac||!b||ac.stat
 function audioFrame(){const m=SND.music;if(m){const v=inMenu?0:T.volMusic*(paused?.4:1);m.volume+=(v-m.volume)*.05;if(!inMenu&&m.paused&&SND.ac&&SND.ac.state==='running'&&!(audioFrame.t>time)){audioFrame.t=time+1;m.play().catch(()=>{});}if(inMenu&&!m.paused&&m.volume<.01)m.pause();}
   for(const e of enemies){if(e.type!=='b'&&e.type!=='a'){e._ps=e.st;continue;}if(e.st!==e._ps){if(e.st==='lunge')sfx(e.fem?'bandit_f':'bandit_m',{x:e.x,vol:.7,rate:e.fem?1:.96});else if(e.st==='dead'&&e._ps!==undefined)sfx('die',{x:e.x,vol:.9,rate:e.fem?1.28:1});e._ps=e.st;}}}
 addEventListener('pointerdown',audioKick);addEventListener('keydown',audioKick);
-function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.got={};stats.used={};stats.t=0;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;
+function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.got={};stats.used={};stats.t=0;stats.far=0;stats.cause=null;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;
   if(mode==='game'&&hostSide()&&!restoring){
     // Startausruestung im Labor, im Mehrspieler fuer jeden Spieler reserviert: 1 Brechstange und 2 Rohmetall
     if(!netOn){items.push({x:TANK+50,y:GROUND,it:'metal',n:1},{x:TANK+58,y:GROUND,it:'metal',n:1});}
@@ -734,7 +768,7 @@ function hitTree(t,d,remote){if(t.dead)return;t.hp-=d;t.shake=.22;burst(t.x,GROU
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(40,.3);netSend('tree',[trees.indexOf(t),d]);}
   if(t.hp<=0){t.dead=true;burst(t.x,GROUND-t.h*.5,22,'#f4f8fb',70,200,.7);burst(t.x,GROUND-t.h*.5,14,'#4a4640',80,260,.6);
     if(hostSide()){const nw=t.h<35?2:t.h<41?3:4;for(let i=0;i<=nw;i++)drops.push({x:t.x+(Math.random()-.5)*8,y:GROUND-6-Math.random()*t.h*.7,vx:(Math.random()-.5)*80,vy:-30-Math.random()*70,it:i<nw?'wood':'fiber',t:0});}}}
-function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corpses.filter(c=>!(c.sink>1.7));stats.t+=dt;
+function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corpses.filter(c=>!(c.sink>1.7));stats.t+=dt;stats.far=Math.max(stats.far||0,p.x);
   for(const t of trees)t.shake=Math.max(0,t.shake-dt);for(const o of ores)o.shake=Math.max(0,o.shake-dt);
   if(cli()){for(const d of drops){d.x+=(d.tx-d.x)*Math.min(1,dt*12);d.y+=(d.ty-d.y)*Math.min(1,dt*12);}return;}
   if(hostSide())for(const c of corpses)if(!c.sink&&c.loot&&!c.loot.some(q=>q))c.sink=.001;
@@ -746,10 +780,12 @@ function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corps
   drops=drops.filter(d=>!d.gone);}
 // Wahnsinn: steigt im Spiel von selbst, nachts schneller, am Licht langsamer. Ab 25 kommen Kreaturen, ab 50 auch Stalker.
 function stepInsanity(dt){if(p.st==='dead')return;
-  if(MODE==='game'){const lit=(Math.abs(p.x-BARREL)<T.healRange)||(held()==='torch'&&p.lit)||(veh.fire&&Math.abs(p.x-(veh.x-16))<84)||p.inside||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange)||placed.some(t=>t.lit&&Math.abs(t.x-p.x)<T.healRange)||HOUSES.some(h=>h.light&&Math.abs(h.x-p.x)<70);
-    // Dunkelheit: Nacht oder Hoehle. Wer sich im Dunkeln bewegt, weg vom Licht, verliert den Verstand deutlich schneller.
-    const nt=nightAmt(),d=lit?0:Math.max(nt,p.y>GROUND+3?clamp(.5+(p.y-GROUND)/120,0,1):0),mv=Math.abs(p.vx)>8||p.clb;
-    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(lit?.4*(1+nt*.5):1+d*1.5+(mv?d*3.5:0)));}
+  // Wahnsinn haengt nur an der Lichtmenge: im Licht langsam, im Dunkeln (Nacht oder Hoehle) schnell, egal ob man steht oder geht
+  if(MODE==='game'){const lf=(d,R)=>clamp((R*1.3-d)/(R*.8),0,1),hr=T.healRange;let L=Math.max(lf(Math.abs(p.x-BARREL),hr),held()==='torch'&&p.lit?.75:0,veh.fire?lf(Math.abs(p.x-(veh.x-16)),84):0);
+    for(const c of camps)if(c.kind==='fire')L=Math.max(L,lf(Math.abs(c.x-p.x),hr));for(const t of placed)if(t.lit)L=Math.max(L,lf(Math.abs(t.x-p.x),hr)*.85);
+    for(const h of HOUSES)if(h.light)L=Math.max(L,lf(Math.abs(h.x-p.x),60));if(p.inside)L=Math.max(L,house.light?1:.4);
+    const d=Math.max(nightAmt(),p.y>GROUND+3?clamp(.5+(p.y-GROUND)/120,0,1):0),dark=d*(1-L);p.lightAmt=L;
+    p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+5*dark)*(1-.6*L));}
   if(netOn&&!isHost)return;
   const P=players().filter(q=>q.alive),n=Math.max(1,P.length);if(!P.length)return;
   if(MODE==='game'&&CAVES.length&&P.some(q=>!q.inside&&q.x>CAVES[0].x0+320)){bandT-=dt;if(bandT<=0){bandT=35+Math.random()*40;const nb=enemies.filter(e=>e.type==='b'&&!e.camp).length,a=P[Math.floor(Math.random()*P.length)];
@@ -819,8 +855,8 @@ function nearBox(){
     for(const c of bcamps){if(c.chest.some(q=>q))L.push({x:c.x+34,y:GROUND,key:'ch'+c.x,label:'Open chest',fn:()=>openInv(c.chest,'Chest')});
       if(p.y>GROUND-4)L.push({x:c.x+59,y:GROUND,key:'ld'+c.x,label:'Climb',fn:()=>{p.climb={t:0,x0:p.x,x1:c.x+64};p.vx=0;}});}
     if(veh.parts<6)L.push({x:veh.x+8,y:GROUND,key:'rep'+veh.parts+(veh.msgT>0?veh.msg:''),label:veh.msgT>0?veh.msg:'Repair · 1 raw metal · parts '+veh.parts+'/6'+(veh.parts<=3?' · cannot drive':veh.parts<6?' · slowed':''),fn:repairVeh});
-    L.push({x:veh.x-72,y:GROUND,key:'bench',label:'Workbench',fn:()=>openInv(null,'',true)});
-    L.push({x:veh.x-54,y:GROUND,key:'vst',label:'Open storage',fn:()=>openInv(vinv,'Train storage')});
+    L.push({x:veh.x-40,y:GROUND,key:'bench',label:'Workbench',fn:()=>openInv(null,'',true)});
+    L.push({x:veh.x+7,y:GROUND,key:'vst',label:'Open storage',fn:()=>openInv(vinv,'Vehicle storage')});
     for(const c of corpses)if(!c.sink)L.push({x:c.x,y:GROUND,key:'cp'+c.x,label:'Loot',fn:()=>lootBodies(c)});
     if(held()==='torch')L.push({x:RACK,key:'rackp',label:'Put back',fn:()=>{inv[sel]=null;p.lit=false;rack.n++;}});
     else if(rack.n>0&&inv.includes(null))L.push({x:RACK,key:'rackt'+rack.n,label:'Take torch',fn:()=>{if(takeTorch(false))rack.n--;}});
@@ -851,7 +887,7 @@ function stepTemp(dt){
   // In der Hoehle ist es windstill: kaum Unterschied zwischen Tag und Nacht, nach unten kaelter, die tiefe Kammer liegt knapp unter der Grenze.
   const n=nightAmt(),cave=caveF>.5,dep=Math.max(0,(p.y-GROUND)/90),prog=MODE==='game'?Math.min(T.coldMax,(stats.t||0)/60*T.coldDrop):0;
   let tg=T.coldBase-n*.14-T.storm*.16-prog;
-  if(cave)tg=.42-n*.04-prog*.4-Math.min(dep,1)*.13-Math.max(0,dep-1)*.07;
+  if(cave)tg=.42-n*.04-prog*.4-Math.min(dep,1)*.13-Math.min(1.2,Math.max(0,dep-1))*.07;
   // Mit Strom heizt das Haus, ohne Strom schuetzt es nur vor Wind
   if(p.inside)tg=house.pow?Math.max(tg,.5)+(house.sw?.06:0):Math.min(.36,tg+.12);
   const fd=Math.abs(p.x-BARREL),fr=T.healRange*1.6;if(!p.inside&&fd<fr)tg+=.4*(1-fd/fr);
@@ -861,7 +897,7 @@ function stepTemp(dt){
   for(const t of placed)if(t.lit&&Math.abs(t.x-p.x)<34&&Math.abs(t.y-p.y)<20){tg+=.14;break;}
   tg=clamp(tg,0,1);{const rt=T.tempRate*(cave&&tg<p.temp?.6:1);p.temp+=clamp(tg-p.temp,-rt*dt,rt*dt);}
   if(p.temp<.25){p.cold+=dt/lerp(T.coldHit,T.coldHit*.22,1-p.temp/.25);
-    if(p.cold>=1){p.cold=0;p.hp--;p.inv=Math.max(p.inv,.35);burst(p.x,p.y-12,8,'#cfe0f2',40,60,.5);if(p.hp<=0){p.st='dead';p.t=0;p.inv=0;}}}
+    if(p.cold>=1){p.cold=0;p.hp--;stats.cause='cold';p.inv=Math.max(p.inv,.35);burst(p.x,p.y-12,8,'#cfe0f2',40,60,.5);if(p.hp<=0){p.st='dead';p.t=0;p.inv=0;}}}
   else p.cold=Math.max(0,p.cold-dt*.3);
 }
 function doShake(a,t){shakeA=Math.max(shakeA,a*T.shake/2.5);shakeT=Math.max(shakeT,t);}
@@ -906,7 +942,7 @@ function dmgEnemy(e,dmg,heavy,face,by){const asleep=!!(e.camp&&e.camp.sleep&&(e.
 function hurtPlayer(e,dmg){if(tgtPeer){hitOut.push([++hitId,tgtPeer,e.face,dmg||1]);if(hitOut.length>10)hitOut.shift();return;}
   if(p.inside||p.st==='door')return;
   if(p.inv>0||p.st==='roll'||p.st==='dead')return;
-  p.hp-=dmg||1;p.vx=e.face*130;p.vy=-130;p.onGround=false;p.inv=.9;p.st='hurt';p.t=0;
+  stats.cause=e.type||'hit';p.hp-=dmg||1;p.vx=e.face*130;p.vy=-130;p.onGround=false;p.inv=.9;p.st='hurt';p.t=0;
   burst(p.x,p.y-12,8,'#c9d4de',80,300,.4);freeze=.08;doShake(3,.2);rumble(160,1);
   if(p.hp<=0){p.st='dead';p.t=0;p.inv=0;}
 }
@@ -1603,67 +1639,53 @@ function stepVehicle(dt){if(veh.parts===undefined)veh.parts=6;
   veh.x+=veh.v*dt;veh.ph+=veh.v*dt;
   if(veh.x<VMIN){veh.x=VMIN;veh.v=0;}if(veh.x>VMAX){veh.x=VMAX;veh.v=0;}
   const mv=Math.abs(veh.v)>.5;
-  if(veh.fire&&Math.random()<dt*(mv?14:3))parts.push({x:veh.x+22+Math.random()*3,y:GROUND-48,vx:-6-veh.v*.4-T.storm*50+(Math.random()-.5)*6,vy:-10-Math.random()*10,g:-5,life:.9+Math.random()*1.3,col:Math.random()<.5?'#6b7684':'#48525e'});
-  if(mv&&Math.random()<dt*10)parts.push({x:veh.x+(veh.v>0?-74:42)+(Math.random()-.5)*4,y:GROUND-1,vx:-sgn(veh.v)*(8+Math.random()*14),vy:-12-Math.random()*18,g:150,life:.25+Math.random()*.3,col:'#f4f8fb'});
+  if(veh.fire&&Math.random()<dt*(mv?14:3))parts.push({x:veh.x+6+Math.random()*3,y:GROUND-58,vx:-6-veh.v*.4-T.storm*50+(Math.random()-.5)*6,vy:-10-Math.random()*10,g:-5,life:.9+Math.random()*1.3,col:Math.random()<.5?'#6b7684':'#48525e'});
+  if(mv&&Math.random()<dt*10)parts.push({x:veh.x+(veh.v>0?-44:46)+(Math.random()-.5)*4,y:GROUND-1,vx:-sgn(veh.v)*(8+Math.random()*14),vy:-12-Math.random()*18,g:150,life:.25+Math.random()*.3,col:'#f4f8fb'});
 }
 function drawVehicle(){drawVehicle0();const m=6-(veh.parts===undefined?6:veh.parts),H=[[14,-30],[-4,-22],[26,-20],[4,-34],[-12,-30],[20,-36]];for(let i=0;i<m;i++){const hx=Math.round(veh.x+H[i][0]),hy=GROUND+H[i][1];ctx.fillStyle='#0d1117';ctx.fillRect(hx,hy,5,4);ctx.fillStyle='#232c38';ctx.fillRect(hx,hy,5,1);ctx.fillRect(hx+4,hy,1,4);}}
 function drawVehicle0(){const fx=sub(veh.x)-Math.round(veh.x);if(fx){ctx.save();ctx.translate(fx,0);try{drawVehicle00();}finally{ctx.restore();}return;}drawVehicle00();}
 function drawVehicle00(){
-  const x=Math.round(veh.x),G=GROUND,mv=Math.abs(veh.v)>.5,c=(time*1.7)%1,c2=(c+.82)%1,jU=mv?(c<.1?2:c<.22?1:0):0,jL=mv&&c>.05&&c<.27?1:0,jW=mv&&c2<.2?1:0,r=(col,a,b,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x+a,G+b,w,h);};
-  shadow(x-17,60);
-  // Raupen: Lok und Wagen, stehen fest auf dem Boden
-  const track=(x0,x1,n)=>{const w=x1-x0;r('#1b222c',x0+2,-10,w-4,10);r('#1b222c',x0,-7,w,5);r('#2b3542',x0+2,-9,w-4,1);r('#2b3542',x0+2,-1,w-4,1);
-    for(let i=0;i<w/4;i++){const o=((i*4+Math.round(veh.ph))%(w-4)+(w-4))%(w-4);r('#3a4757',x0+2+o,-9,1,1);r('#3a4757',x1-3-o,-1,1,1);}
-    for(let i=0;i<n;i++){const wx=Math.round(x0+6+i*(w-12)/(n-1));ctx.fillStyle='#2b3542';disc(ctx,x+wx,G-5,3);const a=veh.ph*.33+i;r('#55647a',wx+Math.round(Math.cos(a)*1.6),-5+Math.round(Math.sin(a)*1.6),1,1);r('#465468',wx,-5,1,1);}};
-  track(-32,40,6);track(-74,-38,3);
-  // Kuppelstange: läuft mit den Rädern mit
-  {const a=veh.ph*.33,dx=Math.round(Math.cos(a)*2),dy=Math.round(Math.sin(a)*1.5);r('#8fa3b3',-14+dx,-6+dy,40,1);r('#55647a',24+dx,-7+dy,3,3);}
-  // Wagen: federt für sich, einen Moment nach der Lok
-  ctx.save();ctx.translate(0,-jW);
-  r('#465468',-38,-13,6,2);r('#232c38',-36,-12,3,1);
-  r('#2f3a48',-74,-27,36,14);r('#465468',-74,-27,36,1);r('#232c38',-74,-14,36,1);r('#3a4757',-74,-27,1,13);r('#232c38',-39,-26,1,12);
-  for(let i=1;i<5;i++)r('#232c38',-74+i*7,-26,1,12);r('#3a4757',-74,-21,36,1);
-  r('#12171e',-70,-30,16,3);r('#12171e',-67,-32,10,2);r('#2b3542',-65,-31,1,1);r('#2b3542',-60,-29,1,1);r('#8fa3b3',-63,-31,1,1);
-  r('#3a4757',-52,-34,11,7);r('#55647a',-52,-34,11,1);r('#232c38',-42,-33,1,6);ln(ctx,x-50,G-32,x-45,G-28,1,'#2b3542');
-  r('#3a4757',-74,-15,36,7);r('#55647a',-74,-15,36,1);r('#232c38',-74,-10,36,2);
-  r('#e4ebf0',-52,-35,9,1);r('#e4ebf0',-46,-28,7,1);
-  // Werkbank am hinteren Ende des Wagens
-  r('#465468',-80,-24,8,2);r('#55647a',-80,-24,8,1);r('#2b3542',-79,-22,1,8);r('#2b3542',-74,-22,1,8);r('#8fa3b3',-78,-27,3,3);r('#55647a',-76,-28,1,1);r('#232c38',-80,-15,6,1);
-  ctx.restore();
-  // Lok-Aufbau: Führerhaus hinten, liegender Kessel, Rauchkammer und Schlot vorn. Reicht nach unten in den Rahmen, damit keine Lücke aufgeht
+  const x=Math.round(veh.x),G=GROUND,mv=Math.abs(veh.v)>.5,c=(time*1.7)%1,jU=mv?(c<.1?2:c<.22?1:0):0,jL=mv&&c>.05&&c<.27?1:0,r=(col,a,b,w,h)=>{ctx.fillStyle=col;ctx.fillRect(x+a,G+b,w,h);},on=veh.on&&veh.fire;
+  shadow(x,52);
+  // Ein durchgehendes Kettenlaufwerk, steht fest auf dem Boden
+  {const x0=-42,x1=42,w=x1-x0,n=7;r('#1b222c',x0+2,-11,w-4,11);r('#1b222c',x0,-8,w,6);r('#2b3542',x0+2,-10,w-4,1);r('#2b3542',x0+2,-1,w-4,1);
+    for(let i=0;i<w/4;i++){const o=((i*4+Math.round(veh.ph))%(w-4)+(w-4))%(w-4);r('#3a4757',x0+2+o,-10,1,1);r('#3a4757',x1-3-o,-1,1,1);}
+    for(let i=0;i<n;i++){const wx=Math.round(x0+6+i*(w-12)/(n-1));ctx.fillStyle='#2b3542';disc(ctx,x+wx,G-5,3);const a=veh.ph*.33+i;r('#55647a',wx+Math.round(Math.cos(a)*1.6),-5+Math.round(Math.sin(a)*1.6),1,1);r('#465468',wx,-5,1,1);}}
+  // Der Kasten federt auf dem Laufwerk
   ctx.save();ctx.translate(0,-jU);
-  // Kessel
-  r('#2b3542',-8,-32,37,1);r('#2b3542',-10,-31,41,17);
-  r('#55647a',-8,-32,37,1);r('#465468',-10,-31,41,1);r('#3a4757',-10,-30,41,2);r('#1b222c',-10,-19,41,5);
-  for(let i=0;i<5;i++)r('#1b222c',-4+i*8,-31,1,13);for(let i=0;i<5;i++)r('#55647a',-3+i*8,-30,1,1);
-  r('#12171e',-10,-17,41,1);r('#3a4757',-6,-17,30,1);r('#55647a',2,-16,1,3);r('#55647a',14,-16,1,3);
-  // Dome und Schlot
-  r('#3a4757',2,-36,7,4);r('#55647a',3,-37,5,1);r('#232c38',8,-35,1,3);
-  r('#3a4757',12,-34,4,2);r('#55647a',12,-34,4,1);
-  r('#2b3542',21,-44,5,12);r('#3a4757',21,-44,1,12);r('#1b222c',19,-47,9,3);r('#465468',19,-47,9,1);r('#1b222c',20,-44,7,1);
-  // Rauchkammer mit Tür und Lampe
-  r('#1b222c',29,-31,5,17);r('#2b3542',29,-31,5,1);r('#3a4757',33,-29,1,12);r('#55647a',33,-24,1,2);
-  r('#2b3542',31,-36,4,4);r(veh.on&&veh.fire?'#ffc46b':'#55647a',34,-35,1,2);
-  // Führerhaus mit Feuertür, Hebel und Fenster
-  r('#3a4757',-32,-38,23,24);r('#55647a',-32,-38,1,24);r('#232c38',-10,-37,1,23);
-  r('#2b3542',-34,-41,27,3);r('#465468',-34,-41,27,1);r('#1b222c',-34,-38,27,1);
-  r('#12171e',-29,-35,8,8);r('#8fa3b3',-28,-34,1,4);r('#8fa3b3',-26,-34,1,2);r('#2b3542',-25,-35,1,8);
-  r('#12171e',-19,-35,7,8);r('#8fa3b3',-18,-34,1,3);
-  r('#232c38',-32,-26,23,1);for(let i=0;i<5;i++)r('#55647a',-30+i*5,-24,1,1);
-  const fl=vnoise(time*8+3);r('#12171e',-20,-23,9,7);
-  if(veh.fire){r(mv?'#ff9a3d':'#e0601a',-19,-22,7,5);r(mv?'#ffc46b':'#ff9a3d',-18,-21+Math.round(fl),5,3);if(mv)r('#fff1c2',-17,-20,3,1+Math.round(fl));}else r('#2b2622',-19,-22,7,5);
-  r('#12171e',-16,-22,1,5);
-  r('#12171e',-11,-24,2,8);{const lv=Math.min(6,Math.ceil(veh.fuel/T.vFuelMax*6));if(lv>0)r(veh.fire?'#ff9a3d':'#6f6a62',-11,-17-lv+1,2,lv);}
-  {const lo=getGear()*3;ln(ctx,x-26,G-15,x-26+lo,G-23,1,'#8fa3b3');r('#b4c0cb',-27+lo,-24,2,2);}
-  r('#e4ebf0',-33,-42,25,1);r('#f4f8fb',-29,-43,14,1);r('#e4ebf0',-4,-33,5,1);r('#e4ebf0',10,-33,2,1);r('#e4ebf0',16,-33,4,1);r('#e4ebf0',20,-48,7,1);
+  // Heckdeck, tiefer als der Kasten, mit Werkbank
+  r('#2f3a48',-45,-24,22,11);r('#465468',-45,-24,22,1);r('#3a4757',-45,-23,1,10);r('#232c38',-45,-14,22,1);
+  for(let i=0;i<3;i++)r('#55647a',-42+i*7,-21,1,1);
+  r('#55647a',-45,-32,1,8);r('#55647a',-45,-32,5,1);r('#e4ebf0',-45,-33,4,1);
+  r('#6a5d52',-41,-31,15,2);r('#4a4038',-41,-29,15,1);r('#2b3542',-40,-29,1,5);r('#2b3542',-28,-29,1,5);r('#e4ebf0',-41,-32,6,1);
+  r('#8fa3b3',-40,-34,4,3);r('#55647a',-39,-35,2,1);r('#55647a',-36,-33,2,1);r('#b4c0cb',-33,-32,5,1);r('#6a5d52',-31,-33,2,1);
+  // Lochwand mit Werkzeug an der Rueckwand
+  r('#2b3542',-29,-44,6,13);r('#232c38',-29,-44,6,1);r('#8fa3b3',-28,-42,1,5);r('#8fa3b3',-29,-42,3,1);r('#b4c0cb',-25,-41,1,6);r('#6a5d52',-25,-36,1,2);
+  // Hauptkasten: dick, kantig, vorn abgeschraegt
+  for(let i=0;i<63;i++){const xx=-23+i,top=-47+(xx>27?xx-27:0)+(xx===-23?1:0);if(top>=-13)continue;r('#3a4757',xx,top,1,-12-top);r(xx>27?'#8fa3b3':'#55647a',xx,top,1,1);if(xx>27)r('#465468',xx,top+1,1,1);}
+  r('#465468',-23,-46,1,33);r('#232c38',-23,-19,61,1);r('#2b3542',-23,-18,61,5);r('#232c38',-23,-13,61,1);
+  r('#232c38',-3,-46,1,27);r('#232c38',17,-46,1,27);for(let i=0;i<7;i++)r('#55647a',-20+i*7,-44,1,1);
+  // Gesicht: breites Sichtfenster und Scheinwerfer
+  r('#12171e',19,-40,12,6);r('#12171e',20,-41,9,1);r('#8fa3b3',20,-39,2,1);r('#8fa3b3',20,-38,1,1);r('#2b3542',19,-34,12,1);
+  r('#232c38',33,-27,5,5);r(on?'#ffe2a8':veh.fire?'#b48a4a':'#55647a',34,-26,3,3);r(on?'#fff1c2':'#8fa3b3',34,-26,1,1);
+  // Ofen: runde Feuerluke mit Nieten, darueber die Brennstoffanzeige
+  {const cx=x-16,cy=G-29;ctx.fillStyle='#232c38';disc(ctx,cx,cy,6);ctx.fillStyle='#12171e';disc(ctx,cx,cy,4);
+    const fl=vnoise(time*8+3);if(veh.fire){ctx.fillStyle=mv?'#ff9a3d':'#e0601a';disc(ctx,cx,cy,3);r(mv?'#ffc46b':'#ff9a3d',-18,-30+Math.round(fl),4,3);if(mv)r('#fff1c2',-17,-29,2,1+Math.round(fl));}else{ctx.fillStyle='#2b2622';disc(ctx,cx,cy,3);}
+    for(const q of [[-22,-29],[-11,-29],[-17,-35],[-17,-24]])r('#55647a',q[0],q[1],1,1);}
+  r('#12171e',-8,-38,2,10);{const lv=Math.min(8,Math.ceil(veh.fuel/T.vFuelMax*8));if(lv>0)r(veh.fire?'#ff9a3d':'#6f6a62',-8,-29-lv+1,2,lv);}
+  // Staufach
+  r('#232c38',1,-36,13,15);r('#2f3a48',2,-35,11,13);r('#465468',2,-35,11,1);r('#8fa3b3',11,-29,1,3);r('#232c38',3,-31,9,1);
+  // Schlot und Antenne
+  r('#2b3542',4,-55,7,9);r('#3a4757',4,-55,1,9);r('#1b222c',3,-57,9,2);r('#465468',3,-57,9,1);r('#e4ebf0',3,-58,9,1);
+  r('#55647a',-18,-54,1,7);r(on&&((time*1.5)|0)%2?'#c05a4a':'#3a4757',-19,-56,3,2);
+  // Schnee auf dem Dach
+  r('#e4ebf0',-22,-48,24,1);r('#f4f8fb',-18,-49,12,1);r('#e4ebf0',13,-48,12,1);
   ctx.restore();
-  // Rahmen, Zylinder und Schneeräumer: federn weniger
+  // Schuerze ueber der Kette, Ramme vorn: federn weniger
   ctx.save();ctx.translate(0,-jL);
-  r('#3a4757',-34,-15,74,7);r('#55647a',-34,-15,74,1);r('#232c38',-34,-10,74,2);
-  for(let i=0;i<9;i++)r('#232c38',-12+i*6,-13,1,1);
-  r('#2b3542',26,-14,9,5);r('#465468',26,-14,9,1);r('#12171e',34,-13,1,3);
-  for(let i=0;i<5;i++)ln(ctx,x+40,G-17+i*3,x+45,G-1,1,i%2?'#2b3542':'#3a4757');r('#55647a',40,-17,1,5);ln(ctx,x+40,G-1,x+45,G-1,1,'#232c38');
-  {const g=getGear();r('#12171e',-31,-13,9,3);for(let i=-1;i<=1;i++)r(i===g?(veh.fire?'#ffc46b':'#b4c0cb'):'#465468',-27+i*3,-12,1,1);}
+  r('#2b3542',-44,-14,86,4);r('#465468',-44,-14,86,1);r('#1b222c',-44,-11,86,1);for(let i=0;i<10;i++)r('#55647a',-40+i*9,-13,1,1);
+  r('#2b3542',38,-19,7,16);r('#465468',38,-19,7,1);for(let i=0;i<5;i++)r(i%2?'#2b3542':'#7a6648',39,-17+i*3,5,2);r('#e4ebf0',38,-20,7,1);
+  {const g=getGear();r('#12171e',-21,-17,9,3);for(let i=-1;i<=1;i++)r(i===g?(veh.fire?'#ffc46b':'#b4c0cb'):'#465468',-17+i*3,-16,1,1);}
   ctx.restore();
 }
 function drawPlaced(){
@@ -1885,7 +1907,7 @@ function step(dt){
   const wasOpen=vopen;
   if(I.bagP&&p.st!=='dead'){if(vopen)uiClose();else openInv();}
   if(vopen){
-    if(I.backP||p.st==='dead'||p.st==='hurt'||((uiOther===vinv||copen)&&Math.abs(p.x-(veh.x-62))>44)||(uiOther&&uiOther.corpse&&!uiOther.group.some(q=>Math.abs(p.x-q.x)<=28))||(uiOther&&uiOther.at!==undefined&&Math.abs(p.x-uiOther.at)>30)||(uiOther===house.table&&(!p.inside||Math.abs(p.x-(HX-36))>30)))uiClose();
+    if(I.backP||p.st==='dead'||p.st==='hurt'||((uiOther===vinv||copen)&&Math.abs(p.x-(veh.x-16))>48)||(uiOther&&uiOther.corpse&&!uiOther.group.some(q=>Math.abs(p.x-q.x)<=28))||(uiOther&&uiOther.at!==undefined&&Math.abs(p.x-uiOther.at)>30)||(uiOther===house.table&&(!p.inside||Math.abs(p.x-(HX-36))>30)))uiClose();
     else{if(I.navX||I.navY)uiNav(I.navX,I.navY);if(I.jumpP){if(ua==='k')craft(RECIPES[ccur]);else uiTake();}if(I.atkP)uiMove();if(I.actP&&ua!=='k')uiSplit();I.downP=false;}
     I.actP=I.rollP=I.jumpP=I.atkP=false;p.rbuf=p.jbuf=p.abuf=0;
   }else if(I.navX)setSel((sel+I.navX+5)%5);
