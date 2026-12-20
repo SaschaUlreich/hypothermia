@@ -50,9 +50,9 @@ kbd{color:var(--text)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 #dump{width:100%;height:84px;margin-top:8px;background:var(--bg);color:var(--dim);border:1px solid var(--line);font:400 10px/1.4 var(--mono);padding:6px;resize:vertical}
 #edge{position:absolute;pointer-events:none;z-index:1;-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 96%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 96%)}
-#hp{--s:2;position:absolute;z-index:2;display:flex;gap:calc(var(--s)*2px);pointer-events:none;filter:drop-shadow(0 0 calc(var(--s)*2px) rgba(196,58,82,.45))}
+#hp{--s:2;position:absolute;z-index:2;display:flex;gap:calc(var(--s)*2px);pointer-events:none;filter:drop-shadow(0 0 calc(var(--s)*2px) rgba(10,14,19,.5))}
 #hp i{display:block;box-sizing:border-box;width:calc(var(--s)*6px);height:calc(var(--s)*4px);border:calc(var(--s)*1px) solid #0a0e13;background:#2a3644}
-#hp i.f{background:#c43a52;box-shadow:inset 0 calc(var(--s)*1px) 0 #e0697e}
+#hp i.f{background:#a0606b}
 #hp u{display:block;height:100%;background:var(--warm)}
 #bar{--s:2;position:absolute;z-index:2;display:flex;gap:calc(var(--s)*2px);transform:translateX(-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 #vbar{--s:2;position:absolute;z-index:2;display:flex;gap:calc(var(--s)*2px);transform:translateX(-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
@@ -213,8 +213,8 @@ const DEFS=[
  ['hungerTime','Hunger: Zeit bis zur kleinsten Ausdauer (s)',30,1800,10,600],
  ['staRegen','Ausdauer: Erholung (s)',.5,30,.1,1.1],
  ['accel','Bremsen und Richtungswechsel',200,2400,20,1100],
- ['walkAccel','Anlaufen beim Gehen',40,2400,10,150],
- ['runAccel','Anlaufen beim Laufen',40,2400,10,320],
+ ['walkAccel','Anlaufen beim Gehen',40,2400,10,420],
+ ['runAccel','Anlaufen beim Laufen',40,2400,10,650],
  ['jumpV','Sprungkraft',120,400,2,250],
  ['gravity','Schwerkraft',300,1400,10,780],
  ['coyote','Coyote-Zeit (s)',0,.25,.01,.09],
@@ -477,9 +477,19 @@ let enemies=[],parts=[],fp=[];
 let BARREL=176,TANK=40,RACK=236,HX=340;const HL=52,FW=88,SW=18,HH=46;
 let CX0=455,CX1=735,CXC=595,FX=505,LOWX=800,RAMP=180,DEEP=90,DROP=0,CEND=800,CAVES=[],CAVE=null;
 // Mehrere Hoehlen: die Hoehle, bei der der Spieler gerade ist, bestimmt die Werte oben
-function useCave(c){if(!c)return;CAVE=c;CX0=c.x0;CX1=c.x0+280;CXC=c.x0+140;FX=c.x0+50;LOWX=c.x0+345;DEEP=c.deep;RAMP=c.ramp;DROP=c.drop||0;CEND=LOWX+(DROP?c.dlen:0);}
+function useCave(c){if(!c)return;if(!c.fl)buildCave(c);CAVE=c;CX0=c.x0;CX1=c.x0+280;CXC=c.x0+140;FX=c.x0+50;LOWX=c.x0+345;DEEP=c.deep;RAMP=c.ramp;DROP=c.drop||0;CEND=LOWX+(DROP?c.dlen:0);}
 function caveNear(x){let b=null,bd=1e9;for(const c of CAVES){const d=Math.abs(x-(c.x0+(c.drop?260:180)));if(d<bd){bd=d;b=c;}}return b;}
 function caveEnd(c){return c.x0+345+(c.drop?c.dlen:0);}
+// Hoehlenprofil: Boden und Decke pro Pixel. Abstieg mit Absatz und Stufe, unten wellig mit Felsblock, in der tiefen Hoehle ein Schacht mit Zwischenabsatz.
+// Jede Stufe ist hoechstens so hoch, dass man sie springend schafft (der Schacht kletternd oder ueber den Absatz): man kommt ueberall wieder hinauf.
+function buildCave(c){const r=rng(c.x0*7+13),fx=c.x0+50,lw0=295,n=caveEnd(c)-fx+1,fl=new Float32Array(n),ce=new Float32Array(n),D=c.deep,R=c.ramp;
+  const la=Math.round(R*(.28+r()*.14)),lw=14+Math.round(r()*10),da=Math.round(R*(.62+r()*.12)),dd=9+Math.round(r()*8),sl=(D-dd)/(R-lw);
+  let y=0;for(let i=0;i<=R;i++){if(!(i>=la&&i<la+lw))y+=sl;if(i===da)y+=dd;fl[i]=Math.min(D,Math.round(y));}
+  const bx=R+14+Math.round(r()*14),bw=22+Math.round(r()*12),bh=13+Math.round(r()*9),blk=!c.drop&&bx+bw<lw0-40;
+  for(let i=R+1;i<=lw0;i++){let v=D+Math.round((vnoise(i*.08+c.x0*.01)-.5)*5);if(blk&&i>=bx&&i<bx+bw)v=D-bh+Math.round(vnoise(i*.3)*2);fl[i]=v;}
+  if(c.drop){for(let i=lw0+1;i<n;i++){const k=i-lw0;fl[i]=k<=13?D+34:D+c.drop+Math.round((vnoise(i*.07)-.5)*6)-(k>c.dlen-40?Math.round((k-(c.dlen-40))*.6):0);}}
+  for(let i=0;i<n;i++){let m=1e9;for(let j=Math.max(0,i-24);j<=Math.min(n-1,i+24);j++)m=Math.min(m,fl[j]);ce[i]=Math.max(40,m-62)+Math.round(vnoise(i*.2+c.x0)*5);}
+  c.fl=fl;c.ce=ce;c.cry=[];for(let k=0;k<5+(c.drop?3:0);k++){const i=Math.round(R*.5+r()*(n-1-R*.5)),top=r()<.55;c.cry.push({x:fx+i,top,s:2+Math.round(r()*3),seed:r()*9});}}
 function inDome(x){return CAVES.some(c=>x>c.x0&&x<c.x0+280);}
 const house={light:true,loot:false,table:[]},rack={n:3};
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const WEAPON={sword:1,crowbar:1,spear:2},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
@@ -487,7 +497,8 @@ const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,t
 const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'||it==='ration'?'Stills some hunger and brings back part of the lost stamina. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.'):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.'));
 let hl=[0,0,0,0,0],camps=[],corpses=[],copen=false,ccur=0,bandT=70;
 function give(it,n,life){let k=STACK[it]?inv.indexOf(it):-1;if(k>=0){hn[k]+=n;return k;}k=inv.indexOf(null);if(k<0)return -1;inv[k]=it;hn[k]=n;if(it==='torch')hl[k]=life||T.torchLife;return k;}
-function giveAny(it,n){let k=give(it,n);if(k>=0)return true;k=STACK[it]?bag.findIndex(q=>q&&q.it===it):-1;if(k>=0){bag[k].n+=n;return true;}k=bag.indexOf(null);if(k<0)return false;bag[k]={it,n};return true;}
+// Gleiches kommt immer zuerst auf einen vorhandenen Stapel, egal ob in der Leiste oder im Rucksack
+function giveAny(it,n){if(STACK[it]){let k=inv.indexOf(it);if(k>=0){hn[k]+=n;return true;}k=bag.findIndex(q=>q&&q.it===it);if(k>=0){bag[k].n+=n;return true;}}let k=give(it,n);if(k>=0)return true;k=bag.indexOf(null);if(k<0)return false;bag[k]={it,n};return true;}
 const countMat=it=>inv.reduce((a,x,i)=>a+(x===it?(STACK[it]?hn[i]:1):0),0)+bag.reduce((a,q)=>a+(q&&q.it===it?q.n:0),0);
 function useMat(it,n){for(let i=0;i<5&&n>0;i++)if(inv[i]===it){const d=STACK[it]?Math.min(n,hn[i]):1;hn[i]-=d;n-=d;if(!STACK[it]||hn[i]<=0){inv[i]=null;hn[i]=0;if(i===sel)p.lit=false;}}
   for(let i=0;i<bag.length&&n>0;i++){const q=bag[i];if(q&&q.it===it){const d=Math.min(n,q.n);q.n-=d;n-=d;if(q.n<=0)bag[i]=null;}}}
@@ -574,17 +585,25 @@ function applyWS(w){try{
 function hitOre(o,d,remote){if(o.dead)return;o.hp-=d;o.shake=.2;burst(o.x,o.y-6,6,'#c9d6e0',70,240,.35);burst(o.x,o.y-4,4,'#3a4452',50,240,.4);
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(50,.35);if(cli())netSend('ore',[ores.indexOf(o),d]);}
   if(o.hp<=0){o.dead=true;burst(o.x,o.y-6,16,'#8fa3b3',70,200,.6);if(hostSide())for(let i=0;i<2;i++)drops.push({id:++WID,x:o.x+(Math.random()-.5)*8,y:o.y-8,vx:(Math.random()-.5)*70,vy:-40-Math.random()*50,it:'metal',t:0,cave:true});}}
+// Erz: dunkler Fels mit hellen Metalladern, ueber die ab und zu ein Glanz laeuft
 function drawOres(){for(const o of ores){const x=o.x+(o.shake>0?Math.round(Math.sin(time*80)*1.2*(o.shake/.2)):0),y=o.y,r=(c,a,b,w,h)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
-    if(o.dead){r('#2b3440',x-5,y-2,10,2);r('#3a4452',x-3,y-3,4,1);continue;}
-    r('#2b3440',x-7,y-6,14,6);r('#3a4452',x-6,y-9,11,4);r('#3a4452',x-3,y-11,6,2);r('#465468',x-5,y-9,6,1);r('#465468',x-2,y-11,3,1);
-    r('#8fa3b3',x-4,y-6,2,1);r('#c9d6e0',x-3,y-7,1,1);r('#8fa3b3',x+2,y-4,2,1);r('#c9d6e0',x+3,y-5,1,1);r('#8fa3b3',x,y-9,1,1);r('#e4ebf0',x-6,y-12+3,2,1);}}
+    if(o.dead){r('#2b3440',x-6,y-2,12,2);r('#3a4452',x-4,y-3,5,1);r('#8fa3b3',x+2,y-3,1,1);continue;}
+    r('#232b36',x-8,y-6,16,6);r('#2b3440',x-7,y-10,13,5);r('#2b3440',x-4,y-13,8,3);r('#3a4452',x-6,y-10,5,1);r('#3a4452',x-3,y-13,4,1);
+    const V=[[-6,-3],[-5,-4],[-4,-5],[-3,-5],[-2,-6],[-1,-7],[0,-8],[1,-8],[2,-9],[3,-10],[4,-9],[5,-8],[-1,-3],[0,-4],[1,-4],[2,-5]];
+    for(const v of V){r('#7d93a6',x+v[0],y+v[1],1,1);}r('#c9d6e0',x-2,y-6,1,1);r('#c9d6e0',x+2,y-9,1,1);r('#c9d6e0',x+1,y-4,1,1);
+    const g=((time*.35+o.x*.013)%1)*V.length*2.5;const gi=Math.floor(g);if(gi<V.length){const v=V[gi];r('#f6f9fb',x+v[0],y+v[1],1,1);r('rgba(246,249,251,.5)',x+v[0]-1,y+v[1],3,1);}}}
+// Eiskristalle an Decke und Boden: leuchten schwach blau, machen die Hoehle lesbar
+function drawCrystals(){const c=CAVE;if(!c||!c.cry)return;for(const k of c.cry){const x=k.x,base=Math.round(k.top?caveCeil(x):lowY(x)),d=k.top?1:-1;
+    for(let i=0;i<k.s;i++){const ox=(i-(k.s>>1))*2+(hash(k.seed+i)>.5?1:0),h=3+Math.floor(hash(k.seed*3+i)*6),w=hash(k.seed*5+i)>.6?2:1;
+      ctx.fillStyle='#5f8fb3';ctx.fillRect(x+ox,d>0?base:base-h,w,h);ctx.fillStyle='#bfe6ff';ctx.fillRect(x+ox,d>0?base+h-2:base-h,1,2);
+      if(Math.sin(time*1.7+k.seed*3+i)>.93){ctx.fillStyle='#f6f9fb';ctx.fillRect(x+ox,d>0?base+h-1:base-h,1,1);}}}}
 
-function spawnCoal(){if(!CAVES.length)return;const bk=CAVE,cv=CAVES[Math.floor(Math.random()*CAVES.length)];useCave(cv);const x=Math.round(FX+34+Math.random()*(CEND-FX-50));if(!coals.some(c=>Math.abs(c.x-x)<16)&&!(DROP&&Math.abs(x-LOWX)<8))coals.push({x,y:Math.round(lowY(x))});useCave(bk);}
+function spawnCoal(){if(!CAVES.length)return;const bk=CAVE,cv=CAVES[Math.floor(Math.random()*CAVES.length)];useCave(cv);const x=Math.round(FX+34+Math.random()*(CEND-FX-50));if(!coals.some(c=>Math.abs(c.x-x)<16)&&Math.abs(lowY(x+4)-lowY(x-4))<5)coals.push({x,y:Math.round(lowY(x))});useCave(bk);}
 function takeCoal(c){if(cli()){netSend('take',['co',c.id]);coals.splice(coals.indexOf(c),1);return;}if(!giveAny('coal',1)){rumble(30,.2);return;}gain('coal',1);coals.splice(coals.indexOf(c),1);rumble(30,.2);}
 function drawCoal(deep){for(const c of coals){if((c.y>GROUND)!==deep)continue;ctx.fillStyle='#0d1117';ctx.fillRect(c.x-3,c.y-2,6,2);ctx.fillRect(c.x-2,c.y-4,4,2);ctx.fillRect(c.x+1,c.y-5,2,1);ctx.fillStyle='#3a4757';ctx.fillRect(c.x-2,c.y-4,1,1);ctx.fillRect(c.x+1,c.y-3,1,1);ctx.fillStyle='#8fa3b3';ctx.fillRect(c.x-1,c.y-3,1,1);}}
 const WW=()=>WORLD;
-function lowY(x){return x<=FX?GROUND:x<FX+RAMP?GROUND+(x-FX)*DEEP/RAMP:x>LOWX&&DROP?GROUND+DEEP+DROP:GROUND+DEEP;}
-function caveCeil(x){return x<CX1-45?GROUND+3:x<CX1?lerp(GROUND+3,GROUND+48,(x-(CX1-45))/45):GROUND+48+vnoise(x*.2)*4;}
+function lowY(x){if(x<=FX||!CAVE||!CAVE.fl)return GROUND;const a=CAVE.fl;return GROUND+a[clamp(Math.round(x)-FX,0,a.length-1)];}
+function caveCeil(x){const a=CAVE&&CAVE.ce,cv=a?GROUND+a[clamp(Math.round(x)-FX,0,a.length-1)]:GROUND+48;return x<CX1-45?GROUND+3:x<CX1?lerp(GROUND+3,cv,(x-(CX1-45))/45):cv;}
 function domeTop(x){const u=(x-CXC)/((CX1-CX0)/2);if(u*u>=1)return GROUND;const b=Math.sqrt(1-u*u*u*u);return GROUND-Math.round(100*b*(.72+vnoise(x*.035+2)*.42)+vnoise(x*.16)*7*b);}
 function rng(q){return()=>{q|=0;q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function mkTree(x,r){return{x,hp:10,h:Math.round(30+r()*16),seed:r()*99,shake:0,dead:false};}
@@ -885,11 +904,12 @@ function stepPlayer(dt){
      p.vx*=Math.pow(.02,dt);p.vy=p.y>top?-T.climbSpeed:0;if(p.y<top)p.y=top;p.onGround=false;p.ph+=dt*9;
      if(Math.random()<dt*6)parts.push({x:p.x+(Math.random()-.5)*6,y:p.y-14,vx:(Math.random()-.5)*10,vy:10,g:200,life:.4,col:'#3a4452'});}}
   if(!p.clb)p.vy+=T.gravity*dt*((p.vy<0&&!I.jumpHeld&&p.st!=='hurt')?2.2:1);
-  const y0=p.y,was=p.onGround;p.x+=p.vx*dt;p.y+=p.vy*dt;p.drop=Math.max(0,p.drop-dt);
+  const y0=p.y,x0=p.x,was=p.onGround;p.x+=p.vx*dt;p.y+=p.vy*dt;p.drop=Math.max(0,p.drop-dt);
   p.x=p.inside?clamp(p.x,HX-HL+6,HX-HL+FW-6):clamp(p.x,8-LEFT,WW()-8);
   if(!p.inside&&y0>GROUND+3)p.x=clamp(p.x,FX,CEND-5);
-  // Schacht in der tiefen Hoehle: unten ist links eine Wand, hinauf kommt man nur kletternd
-  if(!p.inside&&DROP&&y0>GROUND+DEEP+1&&p.x<LOWX+2){p.x=LOWX+2;p.vx=Math.max(0,p.vx);}
+  // Stufen und Felswaende in der Hoehle: was hoeher als 5 Pixel ueber den Fuessen liegt, ist eine Wand. Hinauf springend oder kletternd.
+  if(!p.inside&&y0>GROUND+3&&p.x>=FX&&p.x<=CEND){if(lowY(p.x)<p.y-5&&lowY(x0)>=lowY(p.x)){p.x=x0;p.vx=0;}
+    const cy=caveCeil(p.x);if(cy>GROUND+10&&p.y-22<cy){p.y=cy+22;if(p.vy<0)p.vy=0;}}
   if(p.x<FX||p.inside)p.up=false;else if(p.x>CEND&&was)p.up=true;
   const zone=!p.inside&&p.x>=FX&&p.x<=CEND;let land=null;
   if(zone){const ly=lowY(p.x);
@@ -945,9 +965,10 @@ function drawPlayerBody(){
     if(u>.1&&u<.9){ctx.fillStyle='rgba(244,248,251,.35)';ctx.fillRect(Math.round(x-d*9),Math.round(y-2),4,1);ctx.fillRect(Math.round(x-d*14),Math.round(y-5),3,1);}
     return;}
   const run=p.onGround&&Math.abs(p.vx)>8,sp=run&&p.run&&Math.abs(p.vx)>T.walkSpeed+6,A=atkPose(),atk=!!A,e=atk?A.e:0,stn=atk?A.wu*(1-A.rc):0,weak=p.hp<=2?1:0;
-  const bob=run?Math.abs(Math.sin(p.ph))*(sp?2.2:.8)-(sp?1.5:0):p.onGround?Math.sin(time*2.2)*.4:0;
+  // Im Stand sind die Beine gerade (Huefte 10 ueber dem Boden), nur angeschlagen knickt man ein
+  const bob=run?Math.abs(Math.sin(p.ph))*(sp?2.2:.8)-(sp?1.5:0):p.onGround?1:0;
   // Landen federt kurz ein, Kaelte laesst den Oberkoerper zittern
-  const sq=ME&&p.land>0?2.5*p.land/.14:0,shv=ME&&p.temp!==undefined&&p.temp<.28&&!p.inside?(Math.floor(time*26)%2?1:0)*(p.temp<.2?1:Math.floor(time*3)%2):0;
+  const sq=ME&&p.land>0?1.5*p.land/.14:0,shv=0;
   const hx=x+(atk?f*(A.k===2?2.5:1.5)*e*(1-A.rc):0),hy=y-9-bob+stn*1.5+weak+sq+(p.crouch&&!p.back?3.5:0)+(atk&&A.k===2?3*e*(1-A.rc)-1.5*A.wu*(1-e):0);
   const hv=atk&&A.k===2?1.6:1,lean=atk?f*hv*(-1.5*A.wu*(1-e)+3*e*(1-A.rc*.7)):clamp(p.vx/T.runSpeed,-1,1)*(sp?3.6:1.2)+f*weak*(p.hp<=1?2:1);
   const nx=hx+lean+shv,ny=hy-8+stn*.5+(p.onGround&&!run&&!atk?Math.round(Math.sin(time*2.2+.8)*.5):0),tw=((atk&&e>.2&&e<.8)?5:4)-(fem?1:0);
@@ -1462,10 +1483,12 @@ function drawCaveInterior(a){
     if(hash(x*1.7)>.95-dep*.3){ctx.fillStyle='#8fb0d8';ctx.fillRect(x,ly-1,1,1);if(dep>.5&&hash(x*6.1)>.6)ctx.fillRect(x,ly-2-Math.floor(hash(x*3.9)*3),1,2);}
     if(hash(x*3.3)>.985-dep*.05&&ly-cy>10){ctx.fillStyle='#b4c0cb';ctx.fillRect(x,cy+3+hash(x*5.5)*(ly-cy-8),1,1);}
     if(cy>GROUND+6&&hash(x*.91+3)>.85){ctx.fillStyle='#1b222c';ctx.fillRect(x,cy,1,2+Math.floor(hash(x*2.9)*6));}}
-  // Schachtwand in der tiefen Hoehle: Felskante mit Griffen zum Klettern
-  if(DROP){const x=LOWX,y0=GROUND+DEEP;ctx.fillStyle='#2c3644';ctx.fillRect(x-1,y0,3,DROP);ctx.fillStyle='#1b222c';ctx.fillRect(x-4,y0+1,4,DROP);
-    for(let y=y0+4;y<y0+DROP-2;y+=5+Math.floor(hash(y*1.3)*4)){ctx.fillStyle='#465468';ctx.fillRect(x+1+(hash(y)>.5?1:0),y,2,1);ctx.fillStyle='#0c1016';ctx.fillRect(x+1,y+1,2,1);}
-    ctx.fillStyle='#8fb0d8';ctx.fillRect(x-2,y0,4,1);}
+  // Kanten von Stufen und Absaetzen: Felskante mit kleinen Griffen, oben ein Eisrand
+  for(let x=FX;x<CEND;x++){const a=Math.round(lowY(x)),b=Math.round(lowY(x+1));if(Math.abs(a-b)<4)continue;const top=Math.min(a,b),h=Math.abs(a-b),ex=a<b?x+1:x;
+    ctx.fillStyle='#2c3644';ctx.fillRect(ex,top,1,h);ctx.fillStyle='#232c38';ctx.fillRect(a<b?ex+1:ex-1,top+1,1,h-1);
+    for(let yy=top+4;yy<top+h-2;yy+=5+Math.floor(hash(yy*1.3+x)*4)){ctx.fillStyle='#465468';ctx.fillRect(a<b?ex:ex-1,yy,2,1);}
+    ctx.fillStyle='#8fb0d8';ctx.fillRect(a<b?ex-1:ex-1,top,3,1);}
+  drawCrystals();
   // obere Ebene: gewachsener Steinboden, unter dem es weitergeht
   for(let x=CX0;x<CX1;x++){ctx.fillStyle='#2c3644';ctx.fillRect(x,GROUND,1,1);
     if(x>=FX){ctx.fillStyle='#1b222c';ctx.fillRect(x,GROUND+1,1,2+Math.round(vnoise(x*.4)*2));if(hash(x*.61)>.9)ctx.fillRect(x,GROUND+3,1,2+Math.floor(hash(x*2.7)*4));}}
@@ -1639,7 +1662,7 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   drawRack();
   drawPlaced();
   if(!p.inside)drawHouse(false);
-  {const out=veh.x<CX0-30||veh.x>CX1+60;ctx.globalAlpha=out?1-caveF:1;if(ctx.globalAlpha>.02)drawVehicle();ctx.globalAlpha=1;}
+  drawVehicle();
   drawBCamps();drawRoots();drawCorpses();drawCamps();drawDeer();
   for(const e of enemies)if(e.st!=='dead'&&e.st!=='rise'&&!((e.x<CX0+8||e.x>CX1-4)&&caveF>.5))shadow(e.x,Math.round(8*e.k));
   if(p.st!=='dead'&&!p.inside&&caveF<.5)shadow(p.x,p.onGround?6:4);
@@ -1650,7 +1673,7 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   {const act=CAVE;for(const c of CAVES){if(c===act||c.x0>camX+W+20||c.x0+300<camX-20)continue;useCave(c);drawCaveExterior(1);}useCave(act);}
   drawCaveExterior(1-caveF);
   // Das Fahrzeug steht vor dem Fels. Nur zwischen den beiden Eingaengen faehrt es durch den Tunnel und ist verdeckt.
-  if(!p.inside){const c=caveNear(veh.x);if(c&&veh.x>c.x0-90&&veh.x<c.x0+400){const L=c.x0+36,R=c.x0+280-36,out=veh.x<CX0-30||veh.x>CX1+60,a=c===CAVE?(out?1-caveF:1):1;
+  if(!p.inside){const c=caveNear(veh.x);if(c&&veh.x>c.x0-90&&veh.x<c.x0+400){const L=c.x0+36,R=c.x0+280-36,a=1;
     if(a>.02){ctx.save();ctx.beginPath();ctx.rect(camX-200,-400,L-(camX-200),1200);ctx.rect(R,-400,camX+W+200-R,1200);ctx.clip();ctx.globalAlpha=a;drawVehicle();ctx.restore();}}}
   drawPeers();
   drawPlayer();
@@ -1691,9 +1714,10 @@ function render0(dt){RDT=inMenu||paused?0:dt;
   // Höhle: außen abgedunkelt, innen nach unten immer dunkler, unabhängig von der Tageszeit
   if(caveF>.01){const cx=CX0-10+ox,cw=CEND+22-CX0,top=GROUND-116+oy;lx.globalCompositeOperation='source-over';
     lx.fillStyle='rgba(2,4,11,'+(caveF*.3).toFixed(3)+')';lx.fillRect(0,0,W,Math.max(0,top));
-    lg=lx.createLinearGradient(0,top,0,GROUND+DEEP+oy);lg.addColorStop(0,'rgba(2,4,11,'+(caveF*.3).toFixed(3)+')');lg.addColorStop(.1,'rgba(2,4,11,'+(caveF*.14).toFixed(3)+')');lg.addColorStop(.55,'rgba(2,4,11,'+(caveF*.2).toFixed(3)+')');lg.addColorStop(.78,'rgba(2,4,11,'+(caveF*.86).toFixed(3)+')');lg.addColorStop(1,'rgba(2,4,11,'+(caveF*.975).toFixed(3)+')');
+    lg=lx.createLinearGradient(0,top,0,GROUND+DEEP+oy);lg.addColorStop(0,'rgba(2,4,11,'+(caveF*.3).toFixed(3)+')');lg.addColorStop(.1,'rgba(2,4,11,'+(caveF*.14).toFixed(3)+')');lg.addColorStop(.55,'rgba(2,4,11,'+(caveF*.2).toFixed(3)+')');lg.addColorStop(.78,'rgba(2,4,11,'+(caveF*.74).toFixed(3)+')');lg.addColorStop(1,'rgba(2,4,11,'+(caveF*.88).toFixed(3)+')');
     lx.fillStyle=lg;lx.fillRect(0,top,W,H+300);
     lx.globalCompositeOperation='destination-out';const px=p.x+ox,py=p.y-10+oy;lg=lx.createRadialGradient(px,py,0,px,py,26);lg.addColorStop(0,'rgba(0,0,0,'+(caveF*.45).toFixed(3)+')');lg.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=lg;lx.fillRect(px-26,py-26,52,52);
+    if(CAVE&&CAVE.cry)for(const k of CAVE.cry){const gx=k.x+ox,gy=(k.top?caveCeil(k.x)+4:lowY(k.x)-4)+oy,a=caveF*(.35+Math.sin(time*1.3+k.seed)*.08);lg=lx.createRadialGradient(gx,gy,0,gx,gy,18);lg.addColorStop(0,'rgba(0,0,0,'+a.toFixed(3)+')');lg.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=lg;lx.fillRect(gx-18,gy-18,36,36);}
     for(const o of ores)if(!o.dead){const gx=o.x+ox,gy=o.y-6+oy,a=caveF*(.5+Math.sin(time*2.3+o.x)*.12);lg=lx.createRadialGradient(gx,gy,0,gx,gy,14);lg.addColorStop(0,'rgba(0,0,0,'+a.toFixed(3)+')');lg.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=lg;lx.fillRect(gx-14,gy-14,28,28);}
     lx.globalCompositeOperation='source-over';}
   // Fackel: eigenes Licht, wächst beim Entfachen und schrumpft beim Löschen
