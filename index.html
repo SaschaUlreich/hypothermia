@@ -173,11 +173,11 @@ kbd{color:var(--text)}
     <div id="end" class="ov" hidden>
       <h1 id="eTitle">YOU DIED</h1>
       <p id="eStats"></p>
-      <div class="col"><button type="button" id="eAgain">New run</button><button type="button" id="eMenu">Main menu</button></div>
+      <div class="col"><button type="button" id="eRevive">Revive (test)</button><button type="button" id="eAgain">New run</button><button type="button" id="eMenu">Main menu</button></div>
     </div>
     <div id="pause" class="ov" hidden>
       <h1>PAUSED</h1>
-      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
+      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pRevive" hidden>Revive (test)</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="touch">
@@ -332,7 +332,8 @@ function syncPanel(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(T));}catch(e){}}
 let paused=false;
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),1600);}
-function setPause(v){if(inMenu)v=false;paused=v;{const a=document.getElementById('pSave'),on=v&&MODE==='game'&&!netOn;a.hidden=!on;if(on){a.textContent='Save code …';a.dataset.t='';saveToken().then(t=>{a.dataset.t=t;a.textContent='Save code · press to copy\n'+t.slice(0,56)+'…';});}}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
+function cheatRevive(){if(p.st!=='dead')return;p.st='idle';p.t=0;p.hp=5;p.inv=1.5;p.temp=Math.max(p.temp,.5);p.cold=0;ended=false;document.getElementById('end').hidden=true;setPause(false);burst(p.x,p.y-12,14,'#f4f8fb',50,-40,.6);}
+function setPause(v){if(inMenu)v=false;paused=v;document.getElementById('pRevive').hidden=!(v&&p.st==='dead');{const a=document.getElementById('pSave'),on=v&&MODE==='game'&&!netOn;a.hidden=!on;if(on){a.textContent='Save code …';a.dataset.t='';saveToken().then(t=>{a.dataset.t=t;a.textContent='Save code · press to copy\n'+t.slice(0,56)+'…';});}}document.getElementById('pause').hidden=!v;document.getElementById('pSliders').hidden=MODE!=='editor';if(v)document.getElementById('pResume').focus();else cv.focus();}
 function toggleEditor(){if(inMenu||MODE!=='editor')return;panel.classList.toggle('open');fit();}
 document.getElementById('edBtn').onclick=()=>{if(inMenu)return;if(MODE==='editor')toggleEditor();else setPause(!paused);};
 
@@ -557,7 +558,7 @@ function drawOres(){for(const o of ores){const x=o.x+(o.shake>0?Math.round(Math.
     r('#8fa3b3',x-4,y-6,2,1);r('#c9d6e0',x-3,y-7,1,1);r('#8fa3b3',x+2,y-4,2,1);r('#c9d6e0',x+3,y-5,1,1);r('#8fa3b3',x,y-9,1,1);r('#e4ebf0',x-6,y-12+3,2,1);}}
 
 function spawnCoal(){const x=Math.round(FX+34+Math.random()*(LOWX-FX-50));if(coals.some(c=>Math.abs(c.x-x)<16))return;coals.push({x,y:Math.round(lowY(x))});}
-function takeCoal(c){if(cli()){netSend('take',['co',c.id]);coals.splice(coals.indexOf(c),1);return;}if(give('coal',1)<0)return;gain('coal',1);coals.splice(coals.indexOf(c),1);rumble(30,.2);}
+function takeCoal(c){if(cli()){netSend('take',['co',c.id]);coals.splice(coals.indexOf(c),1);return;}if(!giveAny('coal',1)){rumble(30,.2);return;}gain('coal',1);coals.splice(coals.indexOf(c),1);rumble(30,.2);}
 function drawCoal(deep){for(const c of coals){if((c.y>GROUND)!==deep)continue;ctx.fillStyle='#0d1117';ctx.fillRect(c.x-3,c.y-2,6,2);ctx.fillRect(c.x-2,c.y-4,4,2);ctx.fillRect(c.x+1,c.y-5,2,1);ctx.fillStyle='#3a4757';ctx.fillRect(c.x-2,c.y-4,1,1);ctx.fillRect(c.x+1,c.y-3,1,1);ctx.fillStyle='#8fa3b3';ctx.fillRect(c.x-1,c.y-3,1,1);}}
 const WW=()=>WORLD;
 function lowY(x){return x<=FX?GROUND:x<FX+RAMP?GROUND+(x-FX)*DEEP/RAMP:GROUND+DEEP;}
@@ -593,7 +594,7 @@ function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
   for(const b of boxes)b.shake=0;
 
   if(!ed)setupCamps();else{bcamps=[];arrows=[];}}
-function showEnd(won){ended=true;document.getElementById('eAgain').textContent='New run';uiClose();const el=document.getElementById('end'),L=(o,names)=>{const k=Object.keys(o).filter(x=>o[x]>0);return k.length?k.map(x=>(names[x]||x)+' '+o[x]).join(' · '):'none';};
+function showEnd(won){ended=true;document.getElementById('eRevive').hidden=won;document.getElementById('eAgain').textContent='New run';uiClose();const el=document.getElementById('end'),L=(o,names)=>{const k=Object.keys(o).filter(x=>o[x]>0);return k.length?k.map(x=>(names[x]||x)+' '+o[x]).join(' · '):'none';};
   document.getElementById('eTitle').textContent=won?'CHECKPOINT REACHED':'YOU DIED';const m=Math.floor(stats.t/60),sc=Math.floor(stats.t%60);
   document.getElementById('eStats').textContent='Time  '+m+':'+String(sc).padStart(2,'0')+'\nInsanity  '+Math.round(p.ins||0)+'\n\nKilled  '+L(stats.kills,{w:'Wanderers',s:'Stalkers',b:'Bandits',a:'Archers',d:'Deer'})+'\n\nCollected  '+L(stats.got,NAMES)+'\n\nUsed for crafting and fuel  '+L(stats.used,NAMES);
   el.hidden=false;document.getElementById('eAgain').focus();}
@@ -738,10 +739,24 @@ function nearBox(){
   }
   if(!p.inside)for(const t of placed)if(Math.abs(t.y-p.y)<4)L.push({x:t.x,y:t.y,key:'pt'+t.x+t.lit,label:(t.lit?'Put out':'Light')+' · Hold: take',fn:()=>{t.lit=!t.lit;if(cli())netSend('ttog',t.id);},hold:()=>{if(cli()){if(inv.includes(null)){netSend('take',['pt',t.id]);placed.splice(placed.indexOf(t),1);}return;}if(takeTorch(t.lit,t.life))placed.splice(placed.indexOf(t),1);}});
   if(!p.inside)for(const it of items)if(Math.abs(it.y-p.y)<4&&(!it.own||it.own===myKey))L.push({x:it.x,y:it.y,key:'it'+it.x,label:'Take '+NAMES[it.it].toLowerCase(),fn:()=>{if(cli()){netSend('take',['it',it.id]);items.splice(items.indexOf(it),1);return;}if(WEAPON[it.it]){const k=give(it.it,1);if(k>=0){items.splice(items.indexOf(it),1);setSel(k);}}else if(giveAny(it.it,it.n||1)){gain(it.it,it.n||1);items.splice(items.indexOf(it),1);}}});
-  if(!p.inside)for(const c of coals)if(Math.abs(c.y-p.y)<4)L.push({x:c.x,y:c.y,key:'coal'+c.x,label:'Take coal',fn:()=>takeCoal(c)});
+  if(!p.inside)for(const c of coals)if(Math.abs(c.y-p.y)<9)L.push({x:c.x,y:c.y,key:'coal'+c.x,label:'Take coal',fn:()=>takeCoal(c)});
   let best=null;for(const b of L)if(Math.abs(p.x-b.x)<13&&(!best||Math.abs(p.x-b.x)<Math.abs(p.x-best.x)))best=b;return best;
 }
 // Temperatur: 0 eiskalt, 1 sehr warm. Unter 0.25 kostet Kälte Leben, je kälter desto schneller.
+// Frost: gezeichnete Eiskristalle wachsen vom Bildrand nach innen, je kaelter die Figur ist
+const FROST={v:null,c:{},a:0};
+function frostField(){const v=new Float32Array(W*H),hn2=(x,y)=>hash(x*12.9898+y*78.233),vn=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+    return lerp(lerp(hn2(ix,iy),hn2(ix+1,iy),sx),lerp(hn2(ix,iy+1),hn2(ix+1,iy+1),sx),sy);};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=Math.min(x,W-1-x),dy=Math.min(y,H-1-y)*1.35,d=Math.min(dx,dy)*(.72+.28*Math.min(1,Math.max(dx,dy)/130));
+    const fe=(hash(Math.floor((x+y*.6)/2)*3.1+Math.floor((x-y)/7)*7.7)-.5)*.06;
+    v[y*W+x]=d/72+(vn(x/16,y/16)-.5)*.38+(vn(x/5,y/5)-.5)*.14+fe;}
+  return v;}
+function frostCanvas(L){if(FROST.c[L])return FROST.c[L];if(!FROST.v)FROST.v=frostField();const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),id=g.createImageData(W,H),d=id.data,t=L/16*.92;
+  for(let i=0;i<W*H;i++){const q=t-FROST.v[i];if(q<=0)continue;const o=i*4,edge=q<.025,hi=hash(i*.37)>.93;
+    d[o]=edge||hi?255:226;d[o+1]=edge||hi?255:238;d[o+2]=edge||hi?255:246;d[o+3]=Math.round(255*(edge?.7:Math.min(.46,.14+q*1.5)*(hi?1.4:1)));}
+  g.putImageData(id,0,0);return FROST.c[L]=c;}
+function drawFrost(){const tg=(MODE==='game'||MODE==='editor')&&!inMenu&&p.st!=='dead'?clamp((.36-(p.temp===undefined?.5:p.temp))/.3,0,1):0;FROST.a+=(tg-FROST.a)*.03;
+  const L=Math.round(FROST.a*16);if(L<1)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(frostCanvas(L),0,0);ctx.restore();}
 function stepTemp(dt){
   if(p.st==='dead')return;
   const n=nightAmt(),cave=caveF>.5,dep=clamp((p.y-GROUND)/DEEP,0,1);
@@ -1659,6 +1674,7 @@ function render(dt){
   const vg=ctx.createRadialGradient(0,0,VR*.55,0,0,VR*1.15);
   vg.addColorStop(0,'rgba('+vc+'0)');vg.addColorStop(.6,'rgba('+vc+(va*.45).toFixed(3)+')');vg.addColorStop(1,'rgba('+vc+va.toFixed(3)+')');
   ctx.fillStyle=vg;ctx.fillRect(-W,-H*2,W*2,H*4);ctx.restore();
+  drawFrost();
 }
 
 // ---------- Schleife ----------
@@ -1678,6 +1694,7 @@ function step(dt){
   if(I.atkP&&held()==='torch'){I.atkP=false;I.torchP=true;}
   if(I.atkP&&(held()==='meat'||held()==='ration')){I.atkP=false;if(p.st!=='dead'&&p.food<.98){p.food=Math.min(1,p.food+.5);spend(held(),1);if(--hn[sel]<=0)inv[sel]=null;burst(p.x,p.y-12,8,'#b4a596',40,-40,.4);rumble(60,.4);}}
   if(I.atkP&&held()==='bandage'){I.atkP=false;if(p.hp<5&&p.st!=='dead'){p.hp++;if(--hn[sel]<=0)inv[sel]=null;burst(p.x,p.y-12,10,'#f4f8fb',40,-40,.5);rumble(60,.4);}}
+  if(vopen&&(copen||uiOther===vinv)&&!p.inside&&p.onGround&&Math.abs(veh.v)>.3)p.x+=veh.v*dt;
   stepPlayer(dt);
   if(Math.random()<dt*7)parts.push({x:BARREL+(Math.random()-.5)*6,y:GROUND-15,vx:(Math.random()-.5)*12-T.storm*50,vy:-16-Math.random()*22,g:-8,life:.5+Math.random()*.9,col:Math.random()<.5?'#ff9a3d':'#ffc46b'});
   if(p.st!=='dead'&&!p.inside&&p.hp<5&&(Math.abs(p.x-BARREL)<T.healRange||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange&&Math.abs(c.y-p.y)<24))&&p.inv<=0&&p.temp>=.25){
@@ -1912,7 +1929,7 @@ function menuInit(){
       else{goSeed=1+((Math.random()*1e9)|0);startMode('game',goSeed);}}
     else{const c=($('mCodeIn').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){msg('Enter the code from the host.');return;}
       $('mGo').disabled=true;if(await netOpen(c,false)){msg('Joined. Waiting for the host to start …');}else $('mGo').disabled=false;}};
-  $('eAgain').onclick=endAgain;$('eMenu').onclick=()=>toMenu();
+  $('eAgain').onclick=endAgain;$('eRevive').onclick=cheatRevive;$('pRevive').onclick=cheatRevive;$('eMenu').onclick=()=>toMenu();
   $('pResume').onclick=()=>setPause(false);$('pSliders').onclick=()=>{setPause(false);toggleEditor();};$('pQuit').onclick=()=>toMenu();
   $('mSolo').focus();
   let nt=null;try{nt=JSON.parse(sessionStorage.getItem(NETK));}catch(e){}
