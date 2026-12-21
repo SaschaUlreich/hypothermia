@@ -214,7 +214,7 @@ kbd{color:var(--text)}
     <div id="menu" class="ov">
       <span class="ver"></span>
       <h1>HYPOTHERMIA</h1>
-      <div class="col" id="mMain"><button type="button" id="mCont" hidden>Continue</button><button type="button" id="mSolo">Singleplayer</button><button type="button" id="mHost">Host game</button><button type="button" id="mJoin">Join game</button><button type="button" id="mLoad">Load save code</button><button type="button" id="mEd">Editor</button></div>
+      <div class="col" id="mMain"><button type="button" id="mCont" hidden>Continue</button><button type="button" id="mSolo">Singleplayer</button><button type="button" id="mHost">Host game</button><button type="button" id="mJoin">Join game</button><button type="button" id="mLoad">Load save code</button><button type="button" id="mFull" class="fsb">Fullscreen</button><button type="button" id="mEd">Editor</button></div>
       <div class="col" id="mChar" hidden><canvas class="chPrev" width="40" height="44" aria-hidden="true"></canvas><button type="button" data-ch="body"></button><button type="button" data-ch="fit"></button><button type="button" id="chGo">Start</button><button type="button" id="chBack">Back</button></div>
       <div class="col" id="mTokBox" hidden><input id="mTok" placeholder="Paste save code" aria-label="Save code" autocomplete="off"><button type="button" id="mTokGo">Load</button><p id="mTokMsg"></p><button type="button" id="mTokBack">Back</button></div>
       <div class="col" id="mLobby" hidden><p id="mCode"></p><p id="mLink" hidden></p><button type="button" id="mCopy" hidden>Copy invite link</button><input id="mName" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"><input id="mCodeIn" maxlength="6" placeholder="Code" aria-label="Lobby code" autocomplete="off"><canvas class="chPrev" width="40" height="44" aria-hidden="true"></canvas><button type="button" data-ch="body"></button><button type="button" data-ch="fit"></button><button type="button" id="mGo">Start</button><ul id="mPeers"></ul><p id="mMsg"></p><button type="button" id="mBack">Back</button></div>
@@ -226,7 +226,7 @@ kbd{color:var(--text)}
     <div id="pause" class="ov" hidden>
       <span class="ver"></span>
       <h1>PAUSED</h1>
-      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pRevive" hidden>Revive (test)</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pQuit">Quit to main menu</button></div>
+      <div class="col"><button type="button" id="pResume">Resume</button><button type="button" id="pRevive" hidden>Revive (test)</button><button type="button" id="pSave" aria-label="Copy save code"></button><button type="button" id="pSliders">Editor sliders</button><button type="button" id="pFull" class="fsb">Fullscreen</button><button type="button" id="pQuit">Quit to main menu</button></div>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="touch">
@@ -400,6 +400,7 @@ const I={y:0,crouchP:false,bagP:false,backP:false,navX:0,navY:0,gearP:0,placeP:f
 const touch={l:false,r:false,jump:false,run:false,act:false};
 const typing=e=>e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');
 addEventListener('keydown',e=>{
+  if(e.code==='F11'){e.preventDefault();if(window.fsToggle)fsToggle();return;}
   if(typing(e))return;
   const c=e.code;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(c))e.preventDefault();
@@ -561,7 +562,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.38 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.39 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},FIST=.5,DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -971,19 +972,30 @@ function drawLab(cx){if(MODE!=='game')return;if(cx===undefined){drawLab(TANK);fo
   r('#465468',x0,G,x1-x0+5,2);r('#232c38',x0,G+2,x1-x0+5,1);
   ctx.fillStyle='#e4ebf0';for(let x=x0-5;x<x1+7;x++){ctx.fillRect(x,top-6-Math.round(vnoise(x*.2+3)*2),1,1+Math.round(vnoise(x*.2+3)*2));}}
 // Checkpoint-Halle: hoch, vorne offen, links und rechts eine Wand, die hochfaehrt, wenn das Fahrzeug davor steht
-function drawHall(c){const x0=c.x-52,x1=c.x+66,top=GROUND-96,G=GROUND,r=(cl,a,b,w,h)=>{ctx.fillStyle=cl;ctx.fillRect(a,b,w,h);},lit=c.h&&c.h.light;
-  r('#1b222c',x0,top,x1-x0,96);for(let x=x0+9;x<x1;x+=12)r('#161c25',x,top,1,96);r('#232c38',x0,G-54,x1-x0,1);
-  r('#2b3542',x0,top,x1-x0,42);for(let x=x0+11;x<x1;x+=12)r('#232c38',x,top,1,42);r('#232c38',x0,top+20,x1-x0,1);r('#3a4757',x0,top+21,x1-x0,1);for(let x=x0+5;x<x1;x+=12)r('#465468',x,top+4,1,1);
-  r('#3a4757',x0-6,top-6,x1-x0+12,7);r('#55647a',x0-6,top-6,x1-x0+12,1);r('#232c38',x0-6,top,x1-x0+12,1);
-  {const n=c.done?2:c.on?1:0;for(let i=0;i<3;i++)r(i<n?'#6fd27a':((time*2+i)|0)%3===0&&!c.done?'#c05a4a':'#3a2a2a',x0+((x1-x0)>>1)-8+i*6,top+9,3,3);}
+function drawHall(c){const x0=c.x-52,x1=c.x+66,G=GROUND,top=G-150,r=(cl,a,b,w,h)=>{ctx.fillStyle=cl;ctx.fillRect(a,b,w,h);},lit=c.h&&c.h.light,cx=c.x+7;
+  // Checkpoint als Stahlkonstrukt: Halle mit Rahmen, Leitstand mit Fensterband, Laufsteg und Sendemast obendrauf. Das Tor selbst zeichnet drawHallFront.
+  r('#1b222c',x0,top,x1-x0,150);for(let x=x0+9;x<x1;x+=12)r('#161c25',x,top,1,150);
+  for(let y=top+30;y<G-84;y+=30){r('#232c38',x0,y,x1-x0,2);r('#3a4757',x0,y,x1-x0,1);}r('#232c38',x0,G-85,x1-x0,1);r('#3a4757',x0,G-84,x1-x0,1);
+  for(let k=0;k<4;k++){const fx=x0+k*30;for(let i=0;i<28;i++){r('#232c38',fx+i,top+31+i,1,1);r('#232c38',fx+28-i,top+31+i,1,1);}}
+  r('#2b3542',x0,top,x1-x0,30);for(let x=x0+11;x<x1;x+=12)r('#232c38',x,top,1,30);
+  r('#12171e',x0+8,top+9,x1-x0-16,10);r(lit?'#ffc46b':'#3f5068',x0+9,top+10,x1-x0-18,8);for(let x=x0+9;x<x1-9;x+=10)r('#12171e',x,top+10,1,8);if(lit)r('#ffd98a',x0+9,top+10,x1-x0-18,1);
+  r('#3a4757',x0-10,top-4,x1-x0+20,4);r('#55647a',x0-10,top-4,x1-x0+20,1);for(let x=x0-10;x<=x1+9;x+=8)r('#55647a',x,top-14,1,10);r('#55647a',x0-10,top-14,x1-x0+20,1);r('#3a4757',x0-10,top-9,x1-x0+20,1);
+  {const n=c.done?2:c.on?1:0;for(let i=0;i<3;i++)r(i<n?'#6fd27a':((time*2+i)|0)%3===0&&!c.done?'#c05a4a':'#3a2a2a',cx-8+i*6,top+23,3,3);}
+  {const mb=top-14,mt=G-200;r('#3a4757',cx-5,mt,1,mb-mt);r('#3a4757',cx+4,mt,1,mb-mt);for(let y=mb-6;y>mt+2;y-=8){r('#2b3542',cx-5,y,10,1);r('#232c38',cx-4,y-4,1,1);r('#232c38',cx+3,y-4,1,1);}
+   r('#55647a',cx-5,mt,10,1);r('#55647a',cx-1,mt-8,2,8);
+   r('#3a4757',cx-14,mt+16,9,1);r('#3a4757',cx+5,mt+22,9,1);r('#55647a',cx-14,mt+12,1,5);r('#55647a',cx+13,mt+18,1,5);
+   r('#55647a',cx+5,mt+34,2,1);r('#8fa3b3',cx+7,mt+31,2,7);r('#b4c0cb',cx+9,mt+32,1,5);
+   const bl=((time*1.2)|0)%2===0;r(bl?'#ff4030':'#5a2a2a',cx-1,mt-10,2,2);if(bl){ctx.globalAlpha=.25;r('#ff6a50',cx-3,mt-12,6,6);ctx.globalAlpha=1;}
+   for(let i=0;i<=20;i++){const u=i/20;r('#232c38',Math.round(cx-5-u*36),Math.round(mt+20+Math.sin(u*3.14)*6+u*(mb-mt-20)),1,1);r('#232c38',Math.round(cx+4+u*40),Math.round(mt+26+Math.sin(u*3.14)*6+u*(mb-mt-26)),1,1);}}
   r('#12171e',c.x+12,G-26,16,26);r('#232c38',c.x+11,G-27,18,1);r(lit?'#ffc46b':'#2b3542',c.x+14,G-23,12,20);if(lit){r('#ffd98a',c.x+14,G-23,12,1);}r('#1b222c',c.x+25,G-15,2,2);
   r('#12171e',x0+14,G-44,16,11);r('#465468',x0+13,G-45,18,1);r(lit?'#ffd98a':'#8fb0d8',x0+17,G-41,3,1);r('#3a4757',x0+17,G-38,8,1);
   r('#1b222c',x1-22,G-46,10,6);r('#465468',x1-23,G-47,12,1);r('#2b3542',x1-30,G-10,22,10);r('#3a4757',x1-30,G-10,22,1);
+  for(let x=x0;x<x1;x+=6)r(((x-x0)/6|0)%2?'#c9a54a':'#1b222c',x,G-3,6,3);
   r('#465468',x0-6,G,x1-x0+12,2);r('#232c38',x0-6,G+2,x1-x0+12,1);
-  ctx.fillStyle='#e4ebf0';for(let x=x0-6;x<x1+7;x++){ctx.fillRect(x,top-7-Math.round(vnoise(x*.2+3)*2),1,1+Math.round(vnoise(x*.2+3)*2));}}
-function drawHallFront(c){const x0=c.x-52,x1=c.x+66,G=GROUND,r=(cl,a,b,w,h)=>{ctx.fillStyle=cl;ctx.fillRect(a,b,w,h);},gh=Math.round(54*(1-c.gate));
-  r('#3a4757',x0-6,G-96,6,42);r('#55647a',x0-6,G-96,1,42);r('#3a4757',x1,G-96,6,42);r('#55647a',x1+5,G-96,1,42);r('#232c38',x0-6,G-55,6,1);r('#232c38',x1,G-55,6,1);
-  for(const gx of [x0-6,x1]){r('#3a4757',gx,G-54,6,54);r('#2b3542',gx+1,G-54,1,54);r('#55647a',gx+5,G-54,1,54);if(gh>0){r('#55647a',gx-1,G-54,8,gh);r('#6e7f96',gx-1,G-54,8,1);for(let y=G-54+5;y<G-54+gh;y+=6)r('#465468',gx-1,y,8,1);r('#3a4757',gx,G-54+gh-1,6,1);}else r('#3a4757',gx,G-54,6,3);}}
+  ctx.fillStyle='#e4ebf0';for(let x=x0-10;x<x1+10;x++){ctx.fillRect(x,top-15-Math.round(vnoise(x*.2+3)*2),1,1+Math.round(vnoise(x*.2+3)*2));}}
+function drawHallFront(c){const x0=c.x-52,x1=c.x+66,G=GROUND,r=(cl,a,b,w,h)=>{ctx.fillStyle=cl;ctx.fillRect(a,b,w,h);},GH=84,gh=Math.round(GH*(1-c.gate));
+  r('#3a4757',x0-6,G-150,6,150-GH);r('#55647a',x0-6,G-150,1,150-GH);r('#3a4757',x1,G-150,6,150-GH);r('#55647a',x1+5,G-150,1,150-GH);r('#232c38',x0-6,G-GH-1,6,1);r('#232c38',x1,G-GH-1,6,1);
+  for(const gx of [x0-6,x1]){r('#3a4757',gx,G-GH,6,GH);r('#2b3542',gx+1,G-GH,1,GH);r('#55647a',gx+5,G-GH,1,GH);if(gh>0){r('#55647a',gx-1,G-GH,8,gh);r('#6e7f96',gx-1,G-GH,8,1);for(let y=G-GH+5;y<G-GH+gh;y+=6)r('#465468',gx-1,y,8,1);r('#3a4757',gx,G-GH+gh-1,6,1);for(let i=0;i<8;i+=2)r('#c9a54a',gx-1+i,G-GH+gh-3,1,2);}else r('#3a4757',gx,G-GH,6,3);}}
 function drawItems(){for(const it of items){ctx.globalAlpha=it.own&&it.own!==myKey?.35:1;
     if(it.it==='fiber'){for(let i=-3;i<=3;i++){const h=2+Math.round(hash(it.x+i*2.1)*4);ctx.fillStyle=i&1?'#857667':'#6a5d52';ctx.fillRect(it.x+i,it.y-h,1,h);}}
     else if(it.it==='metal'){ctx.fillStyle='#55647a';ctx.fillRect(it.x-3,it.y-3,6,3);ctx.fillStyle='#8fa3b3';ctx.fillRect(it.x-3,it.y-3,4,1);ctx.fillStyle='#2b3542';ctx.fillRect(it.x+1,it.y-5,2,2);}
@@ -1187,7 +1199,7 @@ function stepPlayer(dt){
   if(!p.clb&&!p.hang)p.vy+=T.gravity*dt*((p.vy<0&&!I.jumpHeld&&p.st!=='hurt')?2.2:1);
   const y0=p.y,x0=p.x,was=p.onGround;p.x+=p.vx*dt;p.y+=p.vy*dt;p.drop=Math.max(0,p.drop-dt);
   p.x=p.inside?clamp(p.x,HX-HL+6,HX-HL+FW-6):clamp(p.x,8-LEFT,WW()-8);
-  if(!p.inside&&p.y>GROUND-70)for(const c of CPS)if(c.gate<1){const a=c.x-62,b=c.x+76;if(p.x>a&&p.x<b){p.x=x0<=a?a:x0>=b?b:(p.x-a<b-p.x?a:b);p.vx=0;}}
+  if(!p.inside&&p.y>GROUND-100)for(const c of CPS)if(c.gate<1){const a=c.x-62,b=c.x+76;if(p.x>a&&p.x<b){p.x=x0<=a?a:x0>=b?b:(p.x-a<b-p.x?a:b);p.vx=0;}}
   if(!p.inside&&y0>GROUND+3)p.x=clamp(p.x,FX,CEND-5);
   // Stufen und Felswaende in der Hoehle: was hoeher als 5 Pixel ueber den Fuessen liegt, ist eine Wand. Hinauf springend oder kletternd.
   if(!p.inside&&y0>GROUND+3&&p.x>=FX&&p.x<=CEND){if(lowY(p.x)<p.y-5&&lowY(x0)>=lowY(p.x)){p.x=x0;p.vx=0;}
@@ -1736,18 +1748,33 @@ function drawHouse(inside){
   const x0=HX-HL,x1=x0+FW,y0=GROUND-HH,nt=nightAmt(),sky=mix([174,188,203],[11,15,20],nt),glass=house.light?'#ffc46b':mix([96,112,130],[14,18,26],nt);
   // Die vordere rechte Ecke steht am nächsten: Front läuft nach links hinten, Seitenwand nach rechts hinten. Beides steht auf dem Boden.
   const sag=x=>x>x0+10&&x<x0+46?Math.sin((x-x0-10)/36*3.1416)*2.2:0,drop=x=>x<=x1?Math.round((x1-x)/FW*6+sag(x)):Math.round((x-x1)*.34),gab=i=>i<11?i*18/11:(SW-i)*18/7;
-  for(let i=0;i<SW;i++){const top=Math.round(y0+2+i*.34-gab(i));
+  const cpRoom=inside&&!!house.cp;
+  if(!cpRoom){for(let i=0;i<SW;i++){const top=Math.round(y0+2+i*.34-gab(i));
     ctx.fillStyle=i%5===4?'#262e39':'#2c3541';ctx.fillRect(x1+i,top,1,GROUND-top);}
   for(let i=0;i<6;i++){ctx.fillStyle=glass;ctx.fillRect(x1+6+i,GROUND-30+Math.round((6+i)*.14),1,7-Math.round(i*.2));}
-  ctx.fillStyle='#1f2731';ctx.fillRect(x1+5,GROUND-30,1,8);ctx.fillRect(x1+12,GROUND-29,1,7);
+  ctx.fillStyle='#1f2731';ctx.fillRect(x1+5,GROUND-30,1,8);ctx.fillRect(x1+12,GROUND-29,1,7);}
   if(inside){
+    if(house.cp){
+    // Checkpoint-Raum: Stahlpaneele mit Nieten, Kabelkanal, Sichtschlitz mit Streben, Stahltuer mit Bullauge, Kaefiglampe
+    ctx.fillStyle='#1f2731';ctx.fillRect(x0,y0,FW,HH);
+    ctx.fillStyle='#252e3a';for(let y=y0+4;y<GROUND-4;y+=14)for(let x=x0+2;x<x1-2;x+=22)ctx.fillRect(x,y,Math.min(21,x1-2-x),13);
+    ctx.fillStyle='#161c25';for(let y=y0+4;y<GROUND-4;y+=14)ctx.fillRect(x0,y-1,FW,1);for(let x=x0+2;x<x1;x+=22)ctx.fillRect(x-1,y0,1,HH);
+    ctx.fillStyle='#3a4757';for(let y=y0+6;y<GROUND-6;y+=14)for(let x=x0+4;x<x1-4;x+=22){ctx.fillRect(x,y,1,1);ctx.fillRect(x+17,y,1,1);ctx.fillRect(x,y+9,1,1);ctx.fillRect(x+17,y+9,1,1);}
+    ctx.fillStyle='#12171e';ctx.fillRect(x0,y0,FW,3);ctx.fillRect(x0,y0,2,HH);ctx.fillRect(x1-2,y0,2,HH);
+    ctx.fillStyle='#2b3542';ctx.fillRect(x0,GROUND-2,FW,2);ctx.fillStyle='#3a4757';ctx.fillRect(x0,GROUND-2,FW,1);
+    ctx.fillStyle='#2b3542';ctx.fillRect(x0+2,y0+5,FW-4,3);ctx.fillStyle='#55647a';ctx.fillRect(x0+2,y0+5,FW-4,1);ctx.fillStyle='#c9a54a';ctx.fillRect(x0+30,y0+8,1,6);ctx.fillStyle='#8fa3b3';ctx.fillRect(x0+33,y0+8,1,6);
+    ctx.fillStyle=sky;ctx.fillRect(HX-44,GROUND-33,26,8);ctx.fillStyle='#12171e';ctx.fillRect(HX-45,GROUND-34,28,1);ctx.fillRect(HX-45,GROUND-25,28,1);ctx.fillRect(HX-45,GROUND-34,1,10);ctx.fillRect(HX-18,GROUND-34,1,10);ctx.fillRect(HX-36,GROUND-33,1,8);ctx.fillRect(HX-27,GROUND-33,1,8);
+    ctx.fillStyle='#2b3542';ctx.fillRect(HX-6,GROUND-23,12,21);ctx.fillStyle='#55647a';ctx.fillRect(HX-6,GROUND-23,12,1);ctx.fillRect(HX-6,GROUND-23,1,21);ctx.fillStyle=sky;ctx.fillRect(HX-2,GROUND-19,4,4);ctx.fillStyle='#12171e';ctx.fillRect(HX-3,GROUND-20,6,1);ctx.fillRect(HX-3,GROUND-15,6,1);ctx.fillRect(HX+3,GROUND-12,2,1);
+    for(let x=HX-12;x<HX+12;x+=4){ctx.fillStyle=((x-HX+12)/4|0)%2?'#c9a54a':'#1b222c';ctx.fillRect(x,GROUND-2,4,1);}
+    ctx.fillStyle='#55647a';ctx.fillRect(HX+4,y0+8,1,3);ctx.fillStyle=house.light?'#ffd98a':'#3a4757';ctx.fillRect(HX+1,y0+11,7,3);ctx.fillStyle='#12171e';ctx.fillRect(HX+1,y0+11,1,3);ctx.fillRect(HX+7,y0+11,1,3);ctx.fillRect(HX+4,y0+11,1,3);
+    }else{
     ctx.fillStyle='#2a323d';ctx.fillRect(x0,y0,FW,HH);
     ctx.fillStyle='#242b35';for(let x=x0+7;x<x1;x+=8)ctx.fillRect(x,y0,1,HH);
     ctx.fillStyle='#1d232d';ctx.fillRect(x0,y0,FW,3);ctx.fillRect(x0,y0,2,HH);ctx.fillRect(x1-2,y0,2,HH);
     ctx.fillStyle='#343d49';ctx.fillRect(x0,GROUND-2,FW,2);
     ctx.fillStyle=sky;ctx.fillRect(HX-6,GROUND-23,12,21);ctx.fillRect(HX-38,GROUND-35,12,9);
     ctx.fillStyle='#1d232d';ctx.fillRect(HX-7,GROUND-24,14,1);ctx.fillRect(HX-7,GROUND-24,1,22);ctx.fillRect(HX+6,GROUND-24,1,22);
-    ctx.fillRect(HX-39,GROUND-36,14,1);ctx.fillRect(HX-39,GROUND-26,14,1);ctx.fillRect(HX-39,GROUND-36,1,11);ctx.fillRect(HX-26,GROUND-36,1,11);ctx.fillRect(HX-33,GROUND-35,1,9);ctx.fillRect(HX-38,GROUND-31,12,1);
+    ctx.fillRect(HX-39,GROUND-36,14,1);ctx.fillRect(HX-39,GROUND-26,14,1);ctx.fillRect(HX-39,GROUND-36,1,11);ctx.fillRect(HX-26,GROUND-36,1,11);ctx.fillRect(HX-33,GROUND-35,1,9);ctx.fillRect(HX-38,GROUND-31,12,1);}
     {const V=house.v||0,TX=tableX(),has=house.table.some(q=>q);
     // Tisch: links (Variante 0 und 2) oder rechts (Variante 1). Darauf liegt nur etwas, solange der Tisch nicht leer ist
     ctx.fillStyle='#3a4757';ctx.fillRect(TX-10,GROUND-11,20,2);ctx.fillRect(TX-8,GROUND-9,1,7);ctx.fillRect(TX+7,GROUND-9,1,7);
@@ -1786,6 +1813,8 @@ function drawHouse(inside){
     ctx.fillStyle='#232c38';ctx.fillRect(HX+21,GROUND-30,1,8);ctx.fillRect(HX+17,GROUND-27,10,1);ctx.fillRect(HX+16,GROUND-31,12,1);ctx.fillRect(HX+16,GROUND-22,12,1);
     ctx.fillStyle='#e4ebf0';ctx.fillRect(HX+16,GROUND-32,12,1);
   }
+  // Checkpoint-Raum: kein Hausdach, sondern ein Stahlrahmen in der Halle
+  if(cpRoom){ctx.fillStyle='#3a4757';ctx.fillRect(x0-5,y0-7,FW+10,7);ctx.fillRect(x0-5,y0-7,5,HH+7);ctx.fillRect(x1,y0-7,5,HH+7);ctx.fillStyle='#55647a';ctx.fillRect(x0-5,y0-7,FW+10,1);ctx.fillRect(x0-5,y0-7,1,HH+7);ctx.fillRect(x1+4,y0-7,1,HH+7);ctx.fillStyle='#232c38';for(let x=x0-2;x<x1+4;x+=8)ctx.fillRect(x,y0-4,1,1);for(let y=y0;y<GROUND;y+=8){ctx.fillRect(x0-3,y,1,1);ctx.fillRect(x1+2,y,1,1);}return;}
   // Schnee liegt rundum am Sockel an
   ctx.fillStyle='#e4ebf0';for(let x=x0-4;x<x1+SW+4;x++){const h=1+Math.round(vnoise(x*.2+4)*3);if(Math.abs(x-HX)>7)ctx.fillRect(x,GROUND-h,1,h+1);}
   // Dach: fällt von der vorderen Ecke nach links hinten und nach rechts hinten ab
@@ -1887,7 +1916,7 @@ function stepVehicle(dt){if(veh.parts===undefined)veh.parts=6;
   veh.x+=veh.v*dt;veh.ph+=veh.v*dt;if(p.deck&&p.onGround&&!p.inside)p.x+=veh.v*dt;
   if(veh.x<VMIN){veh.x=VMIN;veh.v=0;}if(veh.x>VMAX){veh.x=VMAX;veh.v=0;}
   // Tor: faehrt hoch, sobald das Fahrzeug davor steht. Drinnen zaehlt der Checkpoint, der letzte beendet den Run
-  for(let i=0;i<CPS.length;i++){const c=CPS[i],wall=c.x-99;if(!c.on&&veh.x>wall-8){c.on=true;veh.msg='The gate opens';veh.msgT=2.5;rumble(80,.4);}if(c.on&&c.gate<1){c.gate=Math.min(1,c.gate+dt/2.8);if(c.gate>=1){burst(c.x-56,GROUND-50,10,'#8fa3b3',30,80,.4);burst(c.x+69,GROUND-50,10,'#8fa3b3',30,80,.4);}}
+  for(let i=0;i<CPS.length;i++){const c=CPS[i],wall=c.x-99;if(!c.on&&veh.x>wall-120){c.on=true;veh.msg='The gate opens';veh.msgT=2.5;rumble(80,.4);}if(c.on&&c.gate<1){c.gate=Math.min(1,c.gate+dt/2.8);if(c.gate>=1){burst(c.x-56,GROUND-50,10,'#8fa3b3',30,80,.4);burst(c.x+69,GROUND-50,10,'#8fa3b3',30,80,.4);}}
     if(c.gate<1&&veh.x>wall){veh.x=wall;veh.v=0;}
     if(!c.done&&c.gate>=1&&veh.x>c.x-14){c.done=true;stats.cp=i+1;if(i===CPS.length-1){if(MODE==='game'&&!ended)showEnd(true);}else{toast('Checkpoint '+(i+1)+' · the vehicle is inside');veh.msg='Checkpoint '+(i+1);veh.msgT=3;rumble(120,.6);}}}
   const mv=Math.abs(veh.v)>.5;
@@ -2477,6 +2506,12 @@ function menuInit(){
     else{const c=($('mCodeIn').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){msg('Enter the code from the host.');return;}
       $('mGo').disabled=true;if(await netOpen(c,false)){msg('Joined. Waiting for the host to start …');}else $('mGo').disabled=false;}};
   $('eAgain').onclick=endAgain;$('eRevive').onclick=cheatRevive;$('pRevive').onclick=cheatRevive;$('eMenu').onclick=()=>toMenu();
+  // Echter Vollbildmodus: Browser-Fullscreen auf das ganze Dokument, Buttons im Hauptmenue und in der Pause, F11 als Taste
+  const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),fsAble=()=>!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+  function fsToggle(){const d=document.documentElement;try{if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'});}}catch(e){}}
+  function fsUI(){const on=fsOn();for(const el of document.querySelectorAll('.fsb')){el.textContent=on?'Exit fullscreen':'Fullscreen';el.hidden=!fsAble();}setTimeout(fit,50);setTimeout(fit,300);}
+  window.fsToggle=fsToggle;for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,fsUI);fsUI();
+  $('mFull').onclick=fsToggle;$('pFull').onclick=fsToggle;
   $('pResume').onclick=()=>setPause(false);$('pSliders').onclick=()=>{setPause(false);toggleEditor();};$('pQuit').onclick=()=>toMenu();
   $('mSolo').focus();
   let nt=null;try{nt=JSON.parse(sessionStorage.getItem(NETK));}catch(e){}
