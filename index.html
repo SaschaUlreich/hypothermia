@@ -548,7 +548,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.27 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.28 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -2210,7 +2210,7 @@ function frame(ts){
   pollInput();netTick(dt);
   if(inMenu||paused||ended){if((paused||ended)&&netOn){acc+=dt;let n=0;I.x=0;I.run=false;I.jumpHeld=false;I.actH=false;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++;}}else acc=0;I.jumpP=I.atkP=I.rollP=I.actP=I.downP=I.torchP=I.placeP=I.bagP=I.backP=I.crouchP=false;I.gearP=I.navX=I.navY=0;}
   else{acc+=dt*SLX;let n=0;while(acc>=1/120&&n<8*SLX){step(1/120);acc-=1/120;n++;}}
-  audioFrame();autoSave(dt);if(inMenu)lookPreview();render(dt);tipUpdate();hpUpdate();insUpdate();tempUpdate();staUpdate();barUpdate();requestAnimationFrame(frame);
+  audioFrame();autoSave(dt);netInfoUpdate(dt);if(inMenu)lookPreview();render(dt);tipUpdate();hpUpdate();insUpdate();tempUpdate();staUpdate();barUpdate();requestAnimationFrame(frame);
 }
 const hpEl=document.getElementById('hp'),insEl=document.getElementById('ins'),insFill=insEl.querySelector('b');let hpKey='',insKey='';
 function insUpdate(){const v=clamp(p.ins||0,0,100),k=Math.round(v*2);if(k===insKey)return;insKey=k;insFill.style.width=v.toFixed(1)+'%';insEl.className=v>=75?'s3':v>=50?'s2':'';}
@@ -2242,6 +2242,8 @@ function invUpdate(){const key=vopen?JSON.stringify([bag,uiOther,inv,hn,sel,ua,u
   let R='';if(uiOther){R='<div class="hd">'+uiName+'</div><div class="grid3">';for(let i=0;i<uiOther.length;i++)R+=slot(uiOther[i],ua==='o'&&ur*3+uc===i);R+='</div>';}R+='<div class="info"></div>';
   invEl.innerHTML='<div class="L">'+L+'</div><div class="C">'+C+'</div><div class="R">'+R+'</div>';invEl.querySelector('.info').textContent=info;
   keysEl.textContent=(mode==='pad'?'D-pad select · '+(ua==='k'?'✕ craft'+(tabsOf().length>1?' · L1/R1 tabs':''):uiHeld?'✕ put down · △ put one · □ refill lamp':'✕ pick up · △ split · □ quick move · R1 '+(copen?'use or scrap':'use'))+' · ○ close':'Arrows select · '+(ua==='k'?'Space craft'+(tabsOf().length>1?' · Y/C tabs':''):uiHeld?'Space put down · F put one · J refill lamp':'Space pick up · F split · J quick move · Q '+(copen?'use or scrap':'use'))+' · Esc close');}
+function netInfo(){if(!netOn)return '';const L=[];for(const k in peers){const q=peers[k];L.push(((q.pr&&q.pr.n)||'?').slice(0,10)+(q.rtt?' '+Math.round(q.rtt)+' ms':'')+(NR&&NR.direct&&NR.direct(k)?' direct':' relay'));}return L.join(' · ');}
+let netInfoT=0;function netInfoUpdate(dt){netInfoT-=dt;if(netInfoT>0)return;netInfoT=.5;const t=VER+(netOn?'   ·   '+netInfo():'');for(const el of document.querySelectorAll('.ov .ver'))if(el.textContent!==t)el.textContent=t;}
 function barUpdate(){invUpdate();
   const key=inv.join()+sel+(p.lit?1:0)+'c'+hn.join()+hl.map((v,i)=>inv[i]==='torch'||LAMP[inv[i]]?Math.ceil(v/60):0).join('')+(vopen&&ua==='c'&&ur===0&&uiHeld?uiHeld.it+uiHeld.n+'@'+uc:'');if(key===barKey)return;const hb=vopen&&ua==='c'&&ur===0&&uiHeld?uc:-1;barKey=key;let h='';
   for(let i=0;i<5;i++){const it=inv[i];h+='<button type="button" data-i="'+i+'"'+(i===sel?' class="on"':'')+' aria-label="Slot '+(i+1)+(it?': '+NAMES[it]+(STACK[it]?', '+hn[i]:''):'')+'"><i>'+(i+1)+'</i>'+(i===hb?'<span class="hold">'+icoOf(uiHeld.it,false)+(uiHeld.n>1?'<b>'+uiHeld.n+'</b>':'')+'</span>':'')+(it?icoOf(it,i===sel&&p.lit)+(STACK[it]?'<b>'+hn[i]+'</b>':it==='torch'?'<u style="height:calc(var(--s)*'+Math.round(clamp(hl[i]/T.torchLife,0,1)*10)+'px)"></u>':DUR[it]?'<u style="height:calc(var(--s)*'+Math.round(clamp(hl[i]/DUR[it],0,1)*10)+'px)'+(hl[i]<=DUR[it]*.25?';background:#ff5a4a':'')+'"></u>':''):'')+'</button>';}
@@ -2301,6 +2303,22 @@ function netClose(){if(NR){try{NR.leave();}catch(e){}}NR=null;netOn=false;isHost
 function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej({type:'script'});document.head.appendChild(el);});}
 // Link-Lobby ausserhalb von Claude: alle senden ihren Stand ueber einen oeffentlichen Vermittler (MQTT ueber WebSocket, ohne Konto).
 // Das geht aus jedem Netz, weil es eine normale ausgehende Verbindung ist und keine direkte zwischen zwei Geraeten.
+// Direkte WebRTC-Datenkanaele Host<->Client. Die Lobby (MQTT-Broker oder BroadcastChannel) dient nur zum Finden, zum Aushandeln und als Rueckfallebene.
+const RTC_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+function rtcMesh(id,host,signal,onData){const pcs={},open={},q={};
+  const mk=k=>{const pc=new RTCPeerConnection({iceServers:RTC_ICE});pcs[k]=pc;pc.onicecandidate=e=>{if(e.candidate)signal(k,{ice:e.candidate.toJSON()});};
+    pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)){if(open[k]&&open[k].pc===pc)delete open[k];if(pcs[k]===pc)delete pcs[k];}};
+    const wire=ch=>{ch.pc=pc;ch.onopen=()=>{open[k]=ch;};ch.onclose=()=>{if(open[k]===ch)delete open[k];};ch.onmessage=e=>{try{onData(k,JSON.parse(e.data));}catch(err){}};};
+    if(host)pc.ondatachannel=e=>wire(e.channel);else wire(pc.createDataChannel('hypo',{ordered:false,maxRetransmits:0}));return pc;};
+  const flush=async k=>{const pc=pcs[k];if(!pc||!pc.remoteDescription)return;const L=q[k]||[];q[k]=[];for(const c of L){try{await pc.addIceCandidate(c);}catch(e){}}};
+  return{async dial(k){if(host||pcs[k])return;try{const pc=mk(k),of=await pc.createOffer();await pc.setLocalDescription(of);signal(k,{sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});}catch(e){}},
+    async onSignal(k,m){try{if(m.sdp){if(m.sdp.type==='offer'){if(!host)return;this.drop(k);const pc=mk(k);await pc.setRemoteDescription(m.sdp);const an=await pc.createAnswer();await pc.setLocalDescription(an);signal(k,{sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});flush(k);}
+        else if(pcs[k]&&!pcs[k].remoteDescription){await pcs[k].setRemoteDescription(m.sdp);flush(k);}}
+      else if(m.ice){(q[k]=q[k]||[]).push(m.ice);flush(k);}}catch(e){}},
+    send(str){let n=0;for(const k in open){const ch=open[k];if(ch.readyState==='open'&&ch.bufferedAmount<65536){try{ch.send(str);n++;}catch(e){}}}return n;},
+    has(k){return !!open[k];},count(){return Object.keys(open).length;},
+    drop(k){if(pcs[k]){try{pcs[k].close();}catch(e){}delete pcs[k];delete open[k];}},
+    close(){for(const k in pcs){try{pcs[k].close();}catch(e){}}}};}
 const RELAYS=window.RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
 async function relayRoom(code,host){if(!window.mqtt)await loadScript(window.MQTT_SRC||'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');
   let bi=parseInt(code.slice(4),10)-1,base=code.slice(0,4);const id=Math.random().toString(36).slice(2,10);
@@ -2311,18 +2329,26 @@ async function relayRoom(code,host){if(!window.mqtt)await loadScript(window.MQTT
   else{if(!(bi>=0&&bi<RELAYS.length))throw{type:'peer-unavailable'};cl=await dial(RELAYS[bi]);}
   cl.options.reconnectPeriod=2000;const root='hypothermia/v1/'+base+'/',table={},seen={};let cb=null,err=null,closed=false,lastPub=0;table[id]={};
   const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===id,presence:table[k]}))});};
-  cl.on('message',(t,pl)=>{const k=t.slice(root.length);if(k===id||!/^[a-z0-9]{4,12}$/.test(k))return;const txt=pl.toString();if(!txt){delete table[k];delete seen[k];emit();return;}try{table[k]=JSON.parse(txt);seen[k]=Date.now();emit();}catch(e){}});
-  cl.on('connect',()=>cl.subscribe(root+'+'));await new Promise((res,rej)=>cl.subscribe(root+'+',e=>e?rej({type:'server-timeout'}):res()));
+  const dialed={},rtc=window.RTCPeerConnection?rtcMesh(id,host,(to,m)=>{if(cl.connected)cl.publish(root+'rtc/'+to,JSON.stringify({f:id,m}));},(k,o)=>{if(!table[k]&&Object.keys(table).length>4)return;table[k]=o;seen[k]=Date.now();emit();}):null;
+  cl.on('message',(t,pl)=>{const txt=pl.toString();if(t===root+'rtc/'+id){try{const d=JSON.parse(txt);if(rtc&&typeof d.f==='string'&&d.m)rtc.onSignal(d.f,d.m);}catch(e){}return;}
+    const k=t.slice(root.length);if(k===id||!/^[a-z0-9]{4,12}$/.test(k))return;if(!txt){delete table[k];delete seen[k];if(rtc)rtc.drop(k);emit();return;}try{table[k]=JSON.parse(txt);seen[k]=Date.now();emit();
+      if(rtc&&!host&&table[k].h&&!rtc.has(k)&&Date.now()-(dialed[k]||0)>10000){dialed[k]=Date.now();rtc.drop(k);rtc.dial(k);}}catch(e){}});
+  const subs=()=>{cl.subscribe(root+'+');cl.subscribe(root+'rtc/'+id);};cl.on('connect',subs);await new Promise((res,rej)=>cl.subscribe([root+'+',root+'rtc/'+id],e=>e?rej({type:'server-timeout'}):res()));
   const iv=setInterval(()=>{const now=Date.now();let ch=false;for(const k in seen)if(now-seen[k]>6000){delete seen[k];delete table[k];ch=true;}if(ch)emit();},1000);
   if(!host){msg('Lobby found. Connecting to the host …');const t0=Date.now();while(!Object.keys(table).some(k=>k!==id&&table[k]&&table[k].h)){if(Date.now()-t0>9000){clearInterval(iv);try{cl.end(true);}catch(e){}throw{type:'peer-unavailable'};}cl.publish(root+id,JSON.stringify({n:netName,h:0}));await new Promise(r=>setTimeout(r,400));}
     if(Object.keys(table).length>4){clearInterval(iv);try{cl.end(true);}catch(e){}throw{type:'full'};}}
-  return{code:base+(bi+1),onPeers(f,e){cb=f;err=e;emit();},presence(o){table[id]=o;if(cl.connected)cl.publish(root+id,JSON.stringify(o));return Promise.resolve();},leave(){closed=true;clearInterval(iv);try{cl.publish(root+id,'');cl.end();}catch(e){}}};}
+  return{code:base+(bi+1),onPeers(f,e){cb=f;err=e;emit();},direct(k){return !!(rtc&&rtc.has(k));},fast(){return !!(rtc&&rtc.count()>0);},
+    presence(o){table[id]=o;const str=JSON.stringify(o),now=Date.now(),n=rtc?rtc.send(str):0,relay=Object.keys(table).some(k=>k!==id&&!(rtc&&rtc.has(k)));if(cl.connected&&(n===0||relay||now-lastPub>250)){lastPub=now;cl.publish(root+id,str);}return Promise.resolve();},
+    leave(){closed=true;clearInterval(iv);if(rtc)rtc.close();try{cl.publish(root+id,'');cl.end();}catch(e){}}};}
 // Nur zum Pruefen mit zwei Fenstern auf einem Rechner (?net=bc)
-function bcRoom(code){const id=Math.random().toString(36).slice(2,8),ch=new BroadcastChannel('hypo-'+code);let cb=null;const table={};table[id]={};
-  const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===id,presence:table[k]}))});};ch.onmessage=e=>{table[e.data.id]=e.data.p;emit();};
-  return{onPeers(f){cb=f;emit();},presence(o){table[id]=o;ch.postMessage({id,p:o});return Promise.resolve();},leave(){ch.close();}};}
+function bcRoom(code,host){const id=Math.random().toString(36).slice(2,8),ch=new BroadcastChannel('hypo-'+code);let cb=null,lastPub=0;const table={},dialed={};table[id]={};
+  const emit=()=>{if(cb)cb({peers:Object.keys(table).map(k=>({peer:k,kind:'viewer',sameTab:k===id,presence:table[k]}))});};
+  const rtc=window.RTCPeerConnection?rtcMesh(id,host,(to,m)=>ch.postMessage({id,to,m}),(k,o)=>{table[k]=o;emit();}):null;
+  ch.onmessage=e=>{const d=e.data;if(d.to){if(d.to===id&&rtc)rtc.onSignal(d.id,d.m);return;}table[d.id]=d.p;emit();if(rtc&&!host&&d.p&&d.p.h&&!rtc.has(d.id)&&Date.now()-(dialed[d.id]||0)>10000){dialed[d.id]=Date.now();rtc.drop(d.id);rtc.dial(d.id);}};
+  return{onPeers(f){cb=f;emit();},direct(k){return !!(rtc&&rtc.has(k));},fast(){return !!(rtc&&rtc.count()>0);},
+    presence(o){table[id]=o;const now=Date.now(),n=rtc?rtc.send(JSON.stringify(o)):0,relay=Object.keys(table).some(k=>k!==id&&!(rtc&&rtc.has(k)));if(n===0||relay||now-lastPub>250){lastPub=now;ch.postMessage({id,p:o});}return Promise.resolve();},leave(){if(rtc)rtc.close();ch.close();}};}
 async function netOpen(code,host){msg('Connecting …');let room=null;NR=null;
-  if(/[?&]net=bc/.test(location.search))NR=bcRoom(code);
+  if(/[?&]net=bc/.test(location.search))NR=bcRoom(code,host);
   else{try{if(window.claude&&claude.use)room=await Promise.race([claude.use('room'),new Promise(r=>setTimeout(()=>r(null),8000))]);}catch(e){}
     if(room){try{NR=await room.join('hypo-'+code);}catch(e){msg('Could not open the lobby ('+((e&&e.code)||'error')+').');return false;}}
     else{try{NR=await relayRoom(code,host);if(NR.code)code=NR.code;}catch(e){const t=e&&e.type;msg(t==='full'?'This lobby is full (4 players).':t==='peer-unavailable'?'No lobby with this code. Check the code or ask the host to open it again.':t==='unavailable-id'?'This code is taken. Try again.':t==='script'?'The lobby could not be loaded. Check your connection.':t==='server-timeout'?'The connection server did not answer. Try again in a moment. Inside Claude this view may block it — use the GitHub page.':'Could not connect ('+(t||'error')+'). Try again.');NR=null;return false;}}}
@@ -2330,7 +2356,7 @@ async function netOpen(code,host){msg('Connecting …');let room=null;NR=null;
   NR.onPeers(ch=>{const seen={};let list=[];for(const pe of ch.peers){if(pe.kind!=='viewer')continue;const pr=pe.presence||{};list.push((typeof pr.n==='string'?pr.n.slice(0,14):'Player')+(pr.h?' (host)':'')+(pe.sameTab?' — you':''));
       if(pe.sameTab){myKey=pe.peer;continue;}const q=peers[pe.peer]||(peers[pe.peer]={x:0,y:GROUND,t:0,ph:0,init:false});q.pr=pr;seen[pe.peer]=1;}
     for(const k in peers)if(!seen[k])delete peers[k];
-    const ul=$('mPeers');ul.textContent='';for(const n of list){const li=document.createElement('li');li.textContent=n;ul.appendChild(li);}},(why)=>{msg(why==='full'?'This lobby is full (4 players).':'Connection lost.');});
+    const ul=$('mPeers'),key=list.join('|');if(ul.dataset.k!==key){ul.dataset.k=key;ul.textContent='';for(const n of list){const li=document.createElement('li');li.textContent=n;ul.appendChild(li);}}},(why)=>{msg(why==='full'?'This lobby is full (4 players).':'Connection lost.');});
   NR.presence({n:netName,h:host?1:0}).catch(()=>{});return true;}
 function applyEv(t,a){if(t==='genf'&&Array.isArray(a)){const h=HOUSES[a[0]|0];if(h)h.pw=Math.min(GEN_MAX,h.pw+clamp(+a[1]||0,0,GEN_COAL*1.5));}else if(t==='genr'){const h=HOUSES[a|0];if(h&&h.gen===2)h.gen=1;}else if(t==='gear'&&veh.fire)setGear(clamp(a|0,-1,1),true);else if(t==='fuel')veh.fuel=Math.min(fuelMax(),veh.fuel+clamp(+a||0,0,200));
   else if(t==='oven'){if(!veh.fire&&veh.fuel<=0)return;veh.fire=!veh.fire;veh.on=false;}
@@ -2351,7 +2377,7 @@ function applyEv(t,a){if(t==='genf'&&Array.isArray(a)){const h=HOUSES[a[0]|0];if
   else if(t==='hit'&&Array.isArray(a)){const e=enemies.find(q=>q.id===a[0]);if(e&&e.st!=='dead')dmgEnemy(e,clamp(+a[1]||1,1,8),!!a[2],a[3]<0?-1:1,applyEv.from);}}
 function netTick(dt){if(!netOn||!NR)return;
   for(const k in peers){const q=peers[k],pr=q.pr||{},s=pr.s;
-    if(pr!==q.seen){q.seen=pr;
+    if(pr!==q.seen){q.seen=pr;if(typeof pr.pt==='number')q.pt=pr.pt;if(pr.pe&&typeof pr.pe[myKey]==='number'){const r=Date.now()-pr.pe[myKey];q.rtt=q.rtt?q.rtt*.7+r*.3:r;}
       if(Array.isArray(s)){q.age=0;if(s[3]!==q.st){q.st=s[3];q.t=(s[4]||0)/100;}q.ph=(s[5]||0)/10;if(!q.init){q.x=s[0];q.y=s[1];q.init=true;}}
       if(Array.isArray(pr.bv))for(const e of pr.bv){if(!Array.isArray(e))continue;const id='b'+k+':'+e[0];if(seenX[id])continue;seenX[id]=1;if(e[1]==='rev'&&e[2]===myKey&&p.st==='dead'){p.st='idle';p.t=0;p.hp=3;p.inv=1.5;ended=false;document.getElementById('end').hidden=true;burst(p.x,p.y-12,14,'#f4f8fb',50,-40,.6);}}
       if(isHost&&Array.isArray(pr.ev))for(const e of pr.ev){if(!Array.isArray(e))continue;const id=k+':'+e[0];if(!seenEv[id]){seenEv[id]=1;applyEv.from=k;applyEv(e[1],e[2]);}}
@@ -2365,11 +2391,12 @@ function netTick(dt){if(!netOn||!NR)return;
         const w=pr.w;if(Array.isArray(w)&&!inMenu){veh.x+=(w[0]-veh.x)*.5;const g=w[1]|0;veh.on=g!==0;if(g)veh.dir=g<0?-1:1;veh.fire=!!w[2];veh.fuel=+w[3]||0;T.tod=(w[4]||0)/1000;if(typeof w[6]==='number')veh.parts=w[6];
           if(typeof w[5]==='string')for(let i=0;i<trees.length&&i<w[5].length;i++){const h=parseInt(w[5][i],36);if(h<trees[i].hp){trees[i].hp=h;if(h<=0)trees[i].dead=true;}}}}}
     if(Array.isArray(s)){q.t+=dt;q.ph+=dt*Math.abs(s[12]||0)*.2;q.age=(q.age||0)+dt;{const tx=s[0]+(+s[12]||0)*Math.min(q.age,.2);q.x+=(tx-q.x)*Math.min(1,dt*14);}q.y+=(s[1]-q.y)*Math.min(1,dt*14);}}
-  netAcc+=dt;if(netAcc<.08)return;netAcc=0;
-  const o={n:netName,h:isHost?1:0,ev:netEv,s:inMenu?null:[Math.round(p.x),Math.round(p.y),p.face,p.st,Math.round(p.t*100),Math.round(p.ph*10)%6283,held()||0,p.lit?1:0,p.hp,p.run?1:0,p.combo|0,p.onGround?1:0,Math.round(p.vx),Math.round(p.ins||0),p.inside?1:0,(LOOK.fem?1:0)+2*FITS.indexOf(LOOK.fit),p.crouch?1:0],bv:bvOut};
+  const fast=!!(NR.fast&&NR.fast());netAcc+=dt;if(netAcc<(fast?.04:.08))return;netAcc=0;
+  const pe={};for(const k in peers)if(peers[k].pt)pe[k]=peers[k].pt;
+  const o={n:netName,h:isHost?1:0,pt:Date.now(),pe,ev:netEv,s:inMenu?null:[Math.round(p.x),Math.round(p.y),p.face,p.st,Math.round(p.t*100),Math.round(p.ph*10)%6283,held()||0,p.lit?1:0,p.hp,p.run?1:0,p.combo|0,p.onGround?1:0,Math.round(p.vx),Math.round(p.ins||0),p.inside?1:0,(LOOK.fem?1:0)+2*FITS.indexOf(LOOK.fit),p.crouch?1:0],bv:bvOut};
   if(isHost){o.go=goSeed;o.w=inMenu?null:[Math.round(veh.x),getGear(),veh.fire?1:0,Math.round(veh.fuel),Math.round(T.tod*1000),trees.map(t=>Math.max(0,Math.min(35,Math.ceil(t.hp))).toString(36)).join(''),veh.parts];
     if(!inMenu){const P=players();o.en=enemies.filter(e=>e.st!=='dead'&&P.some(q=>Math.abs(q.x-e.x)<620)).slice(0,14).map(e=>[e.id,e.type,Math.round(e.x),Math.round(e.y),e.st,e.face,Math.ceil(e.hp),(e.carry?1:0)|(e.sw?2:0)|(e.flash>0?4:0)|(e.fem?8:0),Math.round(e.ax||0),Math.round(e.ay||0),Math.round(e.len||0)]);
-      o.hv=hitOut;o.kd=killOut;o.gr=grOut;if(++wsN%3===0)o.ws=worldState();o.ar=arrows.slice(0,8).map(a=>[Math.round(a.x),Math.round(a.y),Math.round(a.vx),Math.round(a.vy)]);}}
+      o.hv=hitOut;o.kd=killOut;o.gr=grOut;if(++wsN%(fast?5:3)===0)o.ws=worldState();o.ar=arrows.slice(0,8).map(a=>[Math.round(a.x),Math.round(a.y),Math.round(a.vx),Math.round(a.vy)]);}}
   NR.presence(o).catch(()=>{});}
 function drawPeers(){if(!netOn)return;for(const k in peers){const q=peers[k],s=q.pr&&q.pr.s;if(!Array.isArray(s)||!q.init)continue;const bak=Object.assign({},p);
     Object.assign(p,{x:q.x,y:q.y,face:s[2]<0?-1:1,st:['idle','atk','roll','hurt','dead','door'].includes(s[3])?s[3]:'idle',t:q.t,ph:q.ph,lit:!!s[7],hp:+s[8]||5,run:!!s[9],combo:clamp(s[10]|0,0,2),onGround:!!s[11],vx:+s[12]||0,vy:0,inv:0,back:false,tt:9,rdir:s[2]<0?-1:1,inside:false,crouch:!!s[16]});
