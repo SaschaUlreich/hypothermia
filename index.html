@@ -548,7 +548,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.31 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.32 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -1004,13 +1004,13 @@ function nearBox(){
   else if(p.y<GROUND+2){
     for(const b of boxes)L.push({x:b.x,key:b.type,label:b.label,fn:()=>{spawnEnemy(b.type);b.shake=.2;rumble(40,.3);}});
     L.push({x:HX,key:'door',label:house.cp?'Enter checkpoint room':'Enter',fn:useDoor});
-    if(p.up&&inTrap(p.x)&&lowY(p.x)>GROUND+3)L.push({x:p.x,y:GROUND,key:'cdn',g:'down',noAct:true,label:'Climb down',fn:doDrop});
+    if(p.up&&inTrap(p.x)&&lowY(p.x)>GROUND+3)L.push({x:p.x,y:GROUND,key:'cdn',g:'down',label:'Climb down · or press down',fn:doDrop});
     if(held()==='siren'&&!veh.siren&&Math.abs(p.x-veh.x)<60)L.push({x:p.x,y:GROUND,key:'siren',label:'Install siren',fn:()=>{veh.siren=1;inv[sel]=null;if(cli())netSend('siren',1);toast('Siren installed');rumble(60,.4);}});
     if(house.gen&&!house.cp){const hc=!!fuelOf(held());L.push({x:HX+GEN_DX,key:'gen'+house.gen+house.pow+hc+(house.msgT>0?house.msg:''),label:house.msgT>0?house.msg:house.gen===2?'Generator broken · Repair: 2 raw metal':(house.pow?'Generator running':'Generator empty')+(hc?' · Fill in '+NAMES[held()].toLowerCase():' · Needs fuel'),fn:genUse});}
     L.push({x:veh.x+6,y:GROUND,key:'veh'+getGear()+veh.fire+(veh.msgT>0?veh.msg:'')+(fuelOf(held())?1:0),label:veh.msgT>0?veh.msg:gearDots()+'  '+GEARS[getGear()+1]+' · '+(mode==='pad'?'L1 back · R1 forward':'Y back · C forward')+(fuelOf(held())?' · '+(mode==='pad'?'□':'J')+' add fuel':'')+' · Hold: oven '+(veh.fire?'off':'on'),fn:vehToggle,hold:()=>{netSend('oven',0);if(!veh.fire&&veh.fuel<=0){veh.msg='No fuel';veh.msgT=1.8;return;}veh.fire=!veh.fire;veh.on=false;rumble(120,.6);burst(veh.x,GROUND-20,10,veh.fire?'#ffc46b':'#6b7684',40,-30,.5);}});
     if(netOn)for(const k in peers){const q=peers[k],s2=q.pr&&q.pr.s;if(Array.isArray(s2)&&q.init&&s2[3]==='dead'&&Math.abs(q.y-p.y)<10)L.push({x:q.x,y:q.y,key:'rv'+k+(veh.msgT>0?veh.msg:''),label:'Revive · 5 biomass · 1 bandage',fn:()=>{if(countMat('bio')<5||countMat('bandage')<1){rumble(30,.2);return;}useMat('bio',5);useMat('bandage',1);spend('bio',5);spend('bandage',1);bvOut.push([++bvId,'rev',k]);if(bvOut.length>6)bvOut.shift();rumble(80,.5);}});}
     for(const c of bcamps){if(c.chest.some(q=>q))L.push({x:c.x+34,y:GROUND,key:'ch'+c.x,label:'Open chest',fn:()=>openInv(c.chest,'Chest')});
-      if(p.y>GROUND-4&&p.x>c.x+54&&p.x<c.x+90)L.push({x:p.x,y:GROUND,key:'ld'+c.x,label:'Climb',fn:()=>{p.climb={t:0,x0:p.x,x1:clamp(p.x,c.x+61,c.x+83)};p.vx=0;}});}
+      if(p.y>GROUND-4&&p.x>c.x+54&&p.x<c.x+90)L.push({x:p.x,y:GROUND,key:'ld'+c.x,label:'Climb · or press up',fn:()=>{p.climb={t:0,x0:p.x,x1:clamp(p.x,c.x+61,c.x+83)};p.vx=0;}});}
     if(veh.parts<6)L.push({x:veh.x+50,r:30,y:GROUND,key:'rep'+veh.parts+(veh.msgT>0?veh.msg:''),label:veh.msgT>0?veh.msg:'Repair · 1 raw metal · parts '+veh.parts+'/6'+(veh.parts<=3?' · cannot drive':veh.parts<6?' · slowed':''),fn:repairVeh});
     L.push({x:veh.x-28,r:32,y:GROUND,key:'bench',label:'Workbench & storage',fn:()=>openInv(vinv,'Vehicle storage',true)});
     if(held()==='torch')L.push({x:RACK,key:'rackp',label:'Put back',fn:()=>{inv[sel]=null;p.lit=false;rack.n++;}});
@@ -2161,6 +2161,8 @@ function step(dt){
   // Neben dem fahrenden Fahrzeug geht man an der Werkbank mit; auf dem Deck faehrt man ohnehin mit (sonst doppelt bewegt und vom Deck gefallen)
   p.ride=0;if(vopen&&(copen||uiOther===vinv)&&!p.inside&&p.onGround&&!p.deck&&Math.abs(veh.v)>.3){p.x+=veh.v*dt;p.ride=veh.v;p.face=sgn(veh.v);p.ph+=dt*Math.abs(veh.v)*.22;}
   if(CAVES.length&&p.y<=GROUND+3){const cn=caveNear(p.x);if(cn!==CAVE)useCave(cn);}
+  // Leiter am Banditenturm: Hoch-Druecken reicht, kein Knopf noetig (vor dem Sprung pruefen, weil W auf der Tastatur beides ist)
+  if(I.y<0&&!p.climb&&p.onGround&&!p.inside&&!vopen&&!p.sleep&&(p.st==='idle'||p.st==='atk')&&p.y>GROUND-4&&p.y<GROUND+2){const c=bcamps.find(c=>p.x>c.x+54&&p.x<c.x+90);if(c){p.climb={t:0,x0:p.x,x1:clamp(p.x,c.x+61,c.x+83)};p.vx=0;p.vy=0;p.jbuf=0;I.jumpP=false;p.st='idle';}}
   stepPlayer(dt);stepHeart(dt);
   if(Math.random()<dt*7)parts.push({x:BARREL+(Math.random()-.5)*6,y:GROUND-15,vx:(Math.random()-.5)*12-T.storm*50,vy:-16-Math.random()*22,g:-8,life:.5+Math.random()*.9,col:Math.random()<.5?'#ff9a3d':'#ffc46b'});
   if(p.st!=='dead'&&!p.inside&&p.hp<5&&(Math.abs(p.x-BARREL)<T.healRange||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<T.healRange&&Math.abs(c.y-p.y)<24))&&p.inv<=0&&p.temp>=.25){
