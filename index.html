@@ -55,7 +55,7 @@ kbd{color:var(--text)}
 #hp i.f{background:#a0606b}
 #hp u{display:block;height:100%;background:var(--warm)}
 #ins{--s:2;position:absolute;z-index:2;pointer-events:none;width:calc(var(--s)*38px);height:calc(var(--s)*3px);box-sizing:border-box;border:calc(var(--s)*1px) solid #0a0e13;background:#2a3644;filter:drop-shadow(0 0 calc(var(--s)*2px) rgba(10,14,19,.5))}
-#ins b{position:absolute;left:0;top:0;bottom:0;background:#8a6aa0}
+#ins b{position:absolute;left:0;top:0;bottom:0;background:#8a6aa0} #ins i.tr,#temp i.tr{position:absolute;left:100%;top:50%;transform:translateY(-52%);margin-left:calc(var(--s)*1.5px);font:700 calc(var(--s)*4.2px)/1 var(--mono);color:#e4ebf0;white-space:nowrap;letter-spacing:calc(var(--s)*-.8px);text-shadow:0 0 calc(var(--s)*1px) #0a0e13}
 #ins::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - var(--s)*.5px),#0a0e13 calc(25% - var(--s)*.5px),#0a0e13 25%);background-size:100% 100%;pointer-events:none}
 #ins.s2 b{background:#a06aa8}#ins.s3 b{background:#c06a9a;animation:insPulse 1.1s ease-in-out infinite}
 @keyframes insPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
@@ -210,13 +210,13 @@ kbd{color:var(--text)}
     <canvas id="cv" width="460" height="260" tabindex="0" aria-label="Spielszene"></canvas>
     <div id="edge"></div>
     <div id="hp" aria-label="Leben"></div>
-    <div id="ins" aria-label="Wahnsinn"><b></b></div>
+    <div id="ins" aria-label="Wahnsinn"><b></b><i class="tr"></i></div>
     <div id="bar" aria-label="Schnellleiste"></div>
     <div id="inv" aria-label="Inventar"></div>
     <div id="keys"></div>
     <div id="craft" aria-label="Werkbank"></div>
     <div id="sta" aria-label="Ausdauer"><b></b></div>
-    <div id="temp" aria-label="Temperatur: links eiskalt, rechts sehr warm"><span class="c"></span><span class="w"></span><b></b></div>
+    <div id="temp" aria-label="Temperatur: links eiskalt, rechts sehr warm"><span class="c"></span><span class="w"></span><b></b><i class="tr"></i></div>
     <div id="tip"></div>
     <div id="say"></div>
     <div id="stack" role="status"></div>
@@ -575,7 +575,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.51 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.52 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}},turret:{c:{metal:6,escrap:3,rounds:6}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6,tblade:1.5},FIST=.5,DUR={sword:75,crowbar:50,spear:65,sawblade:60,tblade:160},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,quartz:1,titan:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,roast:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -608,9 +608,9 @@ const RL=()=>{if(termOpen||tradeOpen||ctab==='all')return RECIPES;const L=RECIPE
 function setTab(d,wrap){const T=tabsOf();if(T.length<2)return false;let i=T.findIndex(c=>c[0]===ctab);if(i<0)i=0;let j=i+d;if(wrap)j=(j+T.length)%T.length;if(j<0||j>=T.length)return false;ctab=T[j][0];ccur=0;rumble(15,.1);return true;}
 function buildRecipes(){const gun=bpUn.has('gun')||bpUn.has('shotgun');RECIPES=BASE_R.concat([...bpUn].filter(k=>RDEF[k]&&k!=='rounds')).concat(gun?['rounds']:[]).map(k=>({it:k,c:RDEF[k].c,n:RDEF[k].n||1,out:RDEF[k].out}));if(typeof bag!=='undefined'&&bag.length>=10)RECIPES=RECIPES.filter(r=>r.it!=='backpack');if(typeof ccur!=='undefined'&&ccur>=RL().length)ccur=0;}
 // Fundchance je Ort und Stufenverteilung Common/Rare/Legendary. Nach 6 Commons in Folge ist der naechste Fund Rare
-const BPLOC={table:[.6,.8],chest:[.8,.4],corpse:[.3,.7],stalker:[.4,.5],caveTop:[.7,.7],caveDeep:[.7,.3],caveLedge:[.6,.6]};
+const BPLOC={table:[.45,.8],chest:[.6,.4],corpse:[.22,.7],stalker:[.3,.5],caveTop:[.55,.7],caveDeep:[.55,.3],caveLedge:[.45,.6]};
 // Seltene Blueprint-Funde beim Sammeln: Baeume koennen das Holzkohle-Rezept fallen lassen, Erz Batterie oder Steigeisen, Wild Kleidung
-function dropBP(keys,x,y,chance,cave){if(!hostSide()||MODE!=='game'||Math.random()>=chance)return;const pool=keys.filter(k=>BPS[k]&&!bpUn.has(k));if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);drops.push({id:++WID,x,y,vx:(Math.random()-.5)*40,vy:-60,it:'bp:'+k,t:0,cave:!!cave});toast('A blueprint fell out');}
+function dropBP(keys,x,y,chance,cave){if(!hostSide()||MODE!=='game'||Math.random()>=chance)return;const pool=keys.filter(k=>BPS[k]&&!bpUn.has(k)&&!bpSeen.has(k));if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);drops.push({id:++WID,x,y,vx:(Math.random()-.5)*40,vy:-60,it:'bp:'+k,t:0,cave:!!cave});toast('A blueprint fell out');}
 function rollBP(loc){if(!hostSide()||MODE!=='game')return null;const L=BPLOC[loc];if(!L||Math.random()>=L[0])return null;let tier=Math.random()<L[1]?'c':'r';if(bpStreak>=6)tier='r';
   let pool=Object.keys(BPS).filter(k=>BPS[k].t===tier&&!bpSeen.has(k)&&!bpUn.has(k));if(!pool.length)pool=Object.keys(BPS).filter(k=>!bpSeen.has(k)&&!bpUn.has(k));if(!pool.length)return null;
   const w=pool.map(k=>BPS[k].at===loc?3:1);let r=Math.random()*w.reduce((a,b)=>a+b,0),k=pool[pool.length-1];for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){k=pool[i];break;}}
@@ -626,11 +626,10 @@ const INFO2={eco:'Vehicle upgrade. The oven burns fuel 35 % slower.',lamp:'Vehic
   backpack:'Crafting it adds a second row of five slots to your bag.',charcoal:'Burns five wood down to one coal. Exactly the same as found coal.',render:'Boils two meat (raw or roast) down to three biomass.',briq:'Fuel. Burns a bit better than coal.',lantern:'Light that does not burn down while it has fuel. In the inventory: hold fuel over it and press quick move to refill.',elantern:'Like the lantern, but runs on batteries. Hold a battery over it and press quick move.',qlamp:'Lantern with a quartz lens: a third more light, burns fuel like the lantern. Hold fuel over it and press quick move to refill.',quartz:'Rare crystal from deep in the caves. Lenses and lamps.',titan:'Rare metal from deep in the caves. Light, hard, keeps an edge for a long time.',
   siren:'Vehicle upgrade. Carry it to the vehicle and install it: it warns you when something comes near the vehicle.',piton:'Place it on a cave wall while climbing (hold the action button). Let go of jump next to it to hang there and get your breath back. Cannot be removed.'};
 function infoX(it,life){if(it.slice(0,3)==='bp:'){const k=it.slice(3);return 'Blueprint ('+(BPS[k].t==='r'?'Rare':'Common')+'). Open the workbench at the vehicle to unlock: '+NAMES[k]+'.';}if(LAMP[it])return INFO2[it]+'\n'+(life>0?'Charge '+Math.ceil(life)+' s':'Empty');return INFO2[it]||'';}
-const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(infoX(it,life)||(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'?'Raw meat: stills 40 % hunger. Stand at a burning campfire and it cooks into roast meat, one piece every 6 s. Eat with '+(mode==='pad'?'□':'J')+'.':it==='roast'?'Roast meat: stills 60 % hunger. Eat with '+(mode==='pad'?'□':'J')+'.':it==='ration'?'Old ration: stills 40 % hunger. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.')+(DUR[it]?' Wears out: '+Math.ceil(life||DUR[it])+' of '+DUR[it]+' hits left.':''):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.')));
+const fuelOf=it=>FUELF[it]?Math.round(FUELF[it]*T.vFuel):0,itemInfo=(it,life)=>!it?'Empty slot':NAMES[it]+'\n'+(infoX(it,life)||(it==='torch'?'Light in the dark. Slows madness while lit. Burns '+Math.ceil((life||T.torchLife)/10)*10+' s. Switch with '+(mode==='pad'?'□':'J')+'.':it==='bandage'?'Heals 1 life. Use with '+(mode==='pad'?'□':'J')+'.':it==='meat'?'Raw meat: stills 40 % hunger. Stand at a burning campfire, or at the oven while it is more than half full, and it cooks into roast meat, one piece every 6 s. Works while you sleep. Eat with '+(mode==='pad'?'□':'J')+'.':it==='roast'?'Roast meat: stills 60 % hunger. Eat with '+(mode==='pad'?'□':'J')+'.':it==='ration'?'Old ration: stills 40 % hunger. Eat with '+(mode==='pad'?'□':'J')+'.':it==='campfire'?'Place it: light, warmth and slow healing. Burns '+T.fireLife+' s.':it==='tent'?'Place it: warmth while you stand at it.':WEAPON[it]?'Weapon. Damage '+WEAPON[it]+(it==='spear'?'. Long reach, thrusts.':'. Also fells trees.')+(DUR[it]?' Wears out: '+Math.ceil(life||DUR[it])+' of '+DUR[it]+' hits left.':''):'Material.'+(fuelOf(it)?' Burns '+fuelOf(it)+' s in the oven.':' Does not burn.')));
 let hl=[0,0,0,0,0],camps=[],corpses=[],copen=false,ccur=0,bandT=70;
 // Lichtradius eines Lagerfeuers (wie die Lichtmaske): Heilung und Waerme reichen genau so weit
-const fireR=c=>T.torchR*2.4*(.3+.7*clamp(c.life/(c.max||T.fireLife),0,1)),atFire=()=>!p.inside&&((veh.fire&&Math.abs(p.x-(veh.x+6))<40)||camps.some(c=>c.kind==='fire'&&c.life>0&&Math.abs(c.x-p.x)<fireR(c)*.5&&Math.abs((c.y||GROUND)-p.y)<24)),foodAdd=it=>it==='roast'?.6:.4,COOKT=6,atCamp=()=>!p.inside&&camps.some(c=>c.kind==='fire'&&c.life>0&&Math.abs(c.x-p.x)<fireR(c)*.5&&Math.abs((c.y||GROUND)-p.y)<24);
-function give(it,n,life){let k=STACK[it]?inv.indexOf(it):-1;if(k>=0){hn[k]+=n;return k;}k=inv.indexOf(null);if(k<0)return -1;inv[k]=it;hn[k]=n;if(it==='torch')hl[k]=life||T.torchLife;else if(LAMP[it])hl[k]=life||0;else if(DUR[it])hl[k]=life||DUR[it];return k;}
+const fireR=c=>T.torchR*2.4*(.3+.7*clamp(c.life/(c.max||T.fireLife),0,1)),atFire=()=>!p.inside&&((veh.fire&&Math.abs(p.x-(veh.x+6))<40)||camps.some(c=>c.kind==='fire'&&c.life>0&&Math.abs(c.x-p.x)<fireR(c)*.5&&Math.abs((c.y||GROUND)-p.y)<24)),foodAdd=it=>it==='roast'?.6:.4,COOKT=6,ovenHot=()=>!!veh.fire&&veh.fuel>fuelMax()*.5&&Math.abs(p.x-(veh.x+6))<44&&p.y>GROUND-4&&p.y<GROUND+4,atCamp=()=>!p.inside&&(ovenHot()||camps.some(c=>c.kind==='fire'&&c.life>0&&Math.abs(c.x-p.x)<fireR(c)*.5&&Math.abs((c.y||GROUND)-p.y)<24)); function give(it,n,life){let k=STACK[it]?inv.indexOf(it):-1;if(k>=0){hn[k]+=n;return k;}k=inv.indexOf(null);if(k<0)return -1;inv[k]=it;hn[k]=n;if(it==='torch')hl[k]=life||T.torchLife;else if(LAMP[it])hl[k]=life||0;else if(DUR[it])hl[k]=life||DUR[it];return k;}
 // Gleiches kommt immer zuerst auf einen vorhandenen Stapel, egal ob in der Leiste oder im Rucksack
 function giveAny(it,n){if(STACK[it]){let k=inv.indexOf(it);if(k>=0){hn[k]+=n;return true;}k=bag.findIndex(q=>q&&q.it===it);if(k>=0){bag[k].n+=n;return true;}}let k=give(it,n);if(k>=0)return true;k=bag.indexOf(null);if(k<0)return false;bag[k]={it,n};return true;}
 const countMat0=it=>inv.reduce((a,x,i)=>a+(x===it?(STACK[it]?hn[i]:1):0),0)+bag.reduce((a,q)=>a+(q&&q.it===it?q.n:0),0)+(copen&&!tradeOpen?vinv.reduce((a,q)=>a+(q&&q.it===it?q.n:0),0):0),countMat=it=>countMat0(it)+(it==='meat'?countMat0('roast'):0); // Braten zaehlt ueberall als Fleisch: beim Haendler und in Rezepten, rohes wird zuerst verbraucht
@@ -750,14 +749,14 @@ function applyWS(w){try{
 // Erz in der Hoehle: wie Baeume abbauen, gibt Rohmetall
 function hitOre(o,d,remote){if(o.dead)return;o.hp-=d;o.shake=.2;burst(o.x,o.y-6,6,'#c9d6e0',70,240,.35);burst(o.x,o.y-4,4,'#3a4452',50,240,.4);
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(50,.35);if(cli())netSend('ore',[ores.indexOf(o),d]);}
-  if(o.hp<=0){o.dead=true;burst(o.x,o.y-6,16,'#8fa3b3',70,200,.6);dropBP(['battery','spikes'],o.x,o.y-8,.09,true);if(hostSide())for(let i=0;i<2;i++)drops.push({id:++WID,x:o.x+(Math.random()-.5)*8,y:o.y-8,vx:(Math.random()-.5)*70,vy:-40-Math.random()*50,it:'metal',t:0,cave:true});}}
+  if(o.hp<=0){o.dead=true;burst(o.x,o.y-6,16,'#8fa3b3',70,200,.6);dropBP(['battery','spikes'],o.x,o.y-8,.07,true);if(hostSide())for(let i=0;i<2;i++)drops.push({id:++WID,x:o.x+(Math.random()-.5)*8,y:o.y-8,vx:(Math.random()-.5)*70,vy:-40-Math.random()*50,it:'metal',t:0,cave:true});}}
 // Altar: zerschlagen gibt Eisen, Holz und Biomasse, kostet aber Verstand
 function hitAltar(a,d,remote){if(a.dead)return;a.hp-=d;a.shake=.2;burst(a.x,GROUND-14,6,'#6a5d52',70,240,.35);burst(a.x,GROUND-12,3,'#7a2a30',50,200,.4);
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(50,.35);if(cli())netSend('altar',[altars.indexOf(a),d]);}
   if(a.hp<=0){a.dead=true;burst(a.x,GROUND-14,18,'#6a5d52',80,220,.6);burst(a.x,GROUND-12,10,'#7a2a30',60,200,.6);
     if(!remote){p.ins=Math.min(100,(p.ins||0)+12);say('Something watched me do that.');rumble(120,.7);}
     if(hostSide()){const D=[['metal',2],['wood',3],['bio',3]];for(const [it,n] of D)for(let i=0;i<n;i++)drops.push({id:++WID,x:a.x+(Math.random()-.5)*14,y:GROUND-12,vx:(Math.random()-.5)*80,vy:-40-Math.random()*50,it,t:0});}}}
-function drawAltars(){for(const a of altars){const x=a.x+(a.shake>0?Math.round(Math.sin(time*80)*1.2*(a.shake/.2)):0),G=GROUND,r=(c,px,py,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(px),Math.round(py),w,h);};
+function drawAltars(){for(const a of altars){const x=a.x+(a.shake>0&&!a.dead?Math.round(Math.sin(time*80)*1.2*(a.shake/.2)):0),G=GROUND,r=(c,px,py,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(px),Math.round(py),w,h);};
     if(a.dead){r('#4a4640',x-9,G-2,18,2);r('#6a5d52',x-6,G-4,5,2);r('#6a5d52',x+2,G-3,6,1);r('#7a2a30',x-3,G-1,8,1);continue;}
     // Pentagramm aus Aesten: fuenf Spitzen im Kreis, Streben ueber Kreuz, ein Pfahl traegt es
     const cx=x,cy=G-17,RR=12,P=[];for(let i=0;i<5;i++){const an=-Math.PI/2+i*2*Math.PI/5;P.push([cx+Math.cos(an)*RR,cy+Math.sin(an)*RR*.95]);}
@@ -926,7 +925,7 @@ function engFrame(){const ac=SND.ac;if(!ac||ac.state!=='running')return;const ru
 function audioFrame(){engFrame();const m=SND.music;if(m){const v=inMenu?0:T.volMusic*(paused?.4:1);m.volume+=(v-m.volume)*.05;if(!inMenu&&m.paused&&SND.ac&&SND.ac.state==='running'&&!(audioFrame.t>time)){audioFrame.t=time+1;m.play().catch(()=>{});}if(inMenu&&!m.paused&&m.volume<.01)m.pause();}
   for(const e of enemies){if(e.type!=='b'&&e.type!=='a'){e._ps=e.st;continue;}if(e.st!==e._ps){if(e.st==='lunge')sfx(e.fem?'bandit_f':'bandit_m',{x:e.x,vol:.7,rate:e.fem?1:.96});else if(e.st==='dead'&&e._ps!==undefined)sfx('die',{x:e.x,vol:.9,rate:e.fem?1.28:1});e._ps=e.st;}}}
 addEventListener('pointerdown',audioKick);addEventListener('keydown',audioKick);
-function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.cp=0;stats.got={};stats.used={};stats.t=0;stats.far=0;stats.cause=null;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;p.cel=0;
+function startMode(mode,seed){audioKick();try{sessionStorage.setItem('hypothermia-live',mode);}catch(e){}ended=false;document.getElementById('end').hidden=true;stats.kills={w:0,s:0,b:0};stats.cp=0;stats.got={};stats.used={};stats.t=0;stats.far=0;stats.cause=null;if(mode==='game')T.tod=.03;genWorld(mode,seed);resetScene.keep=true;resetScene();resetScene.keep=false;inMenu=false;camX=clamp(p.x-W/2,-LEFT,WW()-W);camY=0;p.cel=0;WX.ph='calm';WX.t=300+Math.random()*180;WX.v=0;T.storm=0;p.cookT=0;p.cookOn=false;p.insRamp=0;TRD.tp=TRD.ip=null;TRD.t=TRD.i=0;
   if(mode==='game'&&hostSide()&&!restoring){
     // Startausruestung im Labor, im Mehrspieler fuer jeden Spieler reserviert: 1 Brechstange und 2 Rohmetall
     if(!netOn){items.push({x:TANK+50,y:GROUND,it:'metal',n:1},{x:TANK+58,y:GROUND,it:'metal',n:1});}
@@ -961,9 +960,9 @@ function toMenu(){document.getElementById('end').hidden=true;try{sessionStorage.
 function hitTree(t,d,remote){if(t.dead)return;t.hp-=d;t.shake=.22;burst(t.x,GROUND-12,6,'#6a5d52',60,220,.4);burst(t.x,GROUND-t.h+6,5,'#f4f8fb',40,160,.5);
   if(!remote){freeze=Math.max(freeze,T.hitstop*.4);rumble(40,.3);netSend('tree',[trees.indexOf(t),d]);}
   if(t.hp<=0){t.dead=true;burst(t.x,GROUND-t.h*.5,22,'#f4f8fb',70,200,.7);burst(t.x,GROUND-t.h*.5,14,'#4a4640',80,260,.6);
-    dropBP(['charcoal'],t.x,GROUND-t.h*.5,.1);if(hostSide()){const nw=t.h<35?2:t.h<41?3:4,nf=1+(Math.random()<.5?1:0);for(let i=0;i<nw+nf;i++)drops.push({x:t.x+(Math.random()-.5)*8,y:GROUND-6-Math.random()*t.h*.7,vx:(Math.random()-.5)*80,vy:-30-Math.random()*70,it:i<nw?'wood':'fiber',t:0});}}}
+    dropBP(['charcoal'],t.x,GROUND-t.h*.5,.07);if(hostSide()){const nw=t.h<35?2:t.h<41?3:4,nf=1+(Math.random()<.5?1:0);for(let i=0;i<nw+nf;i++)drops.push({x:t.x+(Math.random()-.5)*8,y:GROUND-6-Math.random()*t.h*.7,vx:(Math.random()-.5)*80,vy:-30-Math.random()*70,it:i<nw?'wood':'fiber',t:0});}}}
 function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corpses.filter(c=>!(c.sink>1.7));stats.t+=dt;stats.far=Math.max(stats.far||0,p.x);
-  for(const t of trees)t.shake=Math.max(0,t.shake-dt);for(const o of ores)o.shake=Math.max(0,o.shake-dt);
+  for(const t of trees)t.shake=Math.max(0,t.shake-dt);for(const o of ores)o.shake=Math.max(0,o.shake-dt);for(const a of altars)a.shake=Math.max(0,(a.shake||0)-dt);
   if(cli()){for(const d of drops){d.x+=(d.tx-d.x)*Math.min(1,dt*12);d.y+=(d.ty-d.y)*Math.min(1,dt*12);}return;}
   if(hostSide())for(const c of corpses)if(!c.sink&&c.loot&&!c.loot.some(q=>q))c.sink=.001;
   const P=players().filter(q=>q.alive&&!q.inside);
@@ -979,7 +978,7 @@ function stepInsanity(dt){if(p.st==='dead')return;
     for(const c of camps)if(c.kind==='fire')L=Math.max(L,lf(Math.abs(c.x-p.x),fireR(c)*.6));for(const t of placed)if(t.lit)L=Math.max(L,lf(Math.abs(t.x-p.x),hr)*.85);
     for(const h of HOUSES)if(h.light)L=Math.max(L,lf(Math.abs(h.x-p.x),60));if(p.inside)L=Math.max(L,p.cel?.1:house.light?1:.4);if(p.sleep)L=Math.max(L,.8);
     const d=Math.max(nightAmt(),p.y>GROUND+3?clamp(.5+(p.y-GROUND)/120,0,1):0),dark=d*(1-L);p.lightAmt=L;
-    if(p.sleep)p.ins=Math.max(0,p.ins-dt*.2);else p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+5*dark)*(1-.6*L));
+    if(p.insRamp>0){const d=Math.min(p.insRamp,dt*17.5);p.ins=Math.max(0,(p.ins||0)-d);p.insRamp-=d;}if(p.sleep)p.ins=Math.max(0,p.ins-dt*.12);else p.ins=Math.min(100,p.ins+dt*T.insRate/60*(1+5*dark)*(1-.6*L));
     const sg=p.ins>=75?3:p.ins>=50?2:p.ins>=25?1:0;if(sg>(p.insStage||0)){p.insStage=sg;say(SAY_INS[sg-1]);}}
   if(netOn&&!isHost)return;
   const P=players().filter(q=>q.alive),n=Math.max(1,P.length);if(!P.length)return;   for(const q of P)if(q.cel){const h=HOUSES.find(h=>h.x===q.cel);if(h&&!h.celSp)spawnCellar(h);}
@@ -1219,7 +1218,7 @@ function wakeUp(why){if(!p.sleep)return;const slept=p.slT;p.sleep=0;p.slT=0;if(w
   // Ein Zelt haelt genau eine Nacht: beim Aufstehen reisst es
   {const tc=camps.find(c=>c.kind==='tent'&&Math.abs(c.x-p.x)<16&&Math.abs((c.y||GROUND)-p.y)<8);if(tc){camps.splice(camps.indexOf(tc),1);burst(tc.x,(tc.y||GROUND)-8,10,'#8d99a6',40,60,.5);if(cli())netSend('take',['cmx',Math.round(tc.x),Math.round(tc.y||GROUND)]);stackAdd(icoOf('tent',true)+'<span>Tent worn out</span>','pk',3200,'tentx');}}
   // Eine Nacht hinter den Stahlwaenden eines Checkpoints nimmt einmalig 35 Wahnsinn
-  if(slept>20)for(const c of CPS)if(!c.rested&&c.gate>=1&&p.x>c.x-99&&p.x<c.x+90){c.rested=true;p.ins=Math.max(0,(p.ins||0)-35);say('Slept behind steel walls. My head is clearer.');break;}
+  if(slept>20)for(const c of CPS)if(!c.rested&&c.gate>=1&&p.x>c.x-99&&p.x<c.x+90){c.rested=true;p.insRamp=35;say('Slept behind steel walls. My head is clearer.');break;}
   nightReport(why,slept);}
 // Morgenbericht: kurze Meldung unten rechts, was in der Nacht passiert ist
 function nightReport(why,slept){const R=NRP;NRP=null;if(!R||slept<8||MODE!=='game')return;const h=Math.max(1,Math.round(slept/T.dayLen*24)),L=[];
@@ -1242,9 +1241,9 @@ function hurtPlayer(e,dmg){if(tgtPeer){hitOut.push([++hitId,tgtPeer,e.face,dmg||
   if(p.hp<=0){p.st='dead';p.t=0;p.inv=0;}
 }
 function stepPlayer(dt){
-  p.atkCd=Math.max(0,(p.atkCd||0)-dt);
+  p.atkCd=Math.max(0,(p.atkCd||0)-dt);trendStep(dt);
   // Am Feuer wird rohes Fleisch Stueck fuer Stueck zu Braten; die Anzeige ueber dem Kopf zeigt den Fortschritt
-  {const cook=MODE==='game'&&p.st!=='dead'&&!p.sleep&&!inMenu&&atCamp()&&(inv.some((x,i)=>x==='meat'&&hn[i]>0)||bag.some(q=>q&&q.it==='meat'));if(cook){p.cookT=(p.cookT||0)+dt;if(p.cookT>=COOKT){p.cookT=0;useMat('meat',1);if(!giveAny('roast',1))dropOut('roast',1,0);pick('roast',1);burst(p.x,p.y-14,6,'#ff9a3d',30,-30,.4);stats.cooked=(stats.cooked||0)+1;}}else if(p.cookT>0)p.cookT=Math.max(0,p.cookT-dt*.3);p.cookOn=cook;}
+  {const cook=MODE==='game'&&p.st!=='dead'&&!inMenu&&atCamp()&&(inv.some((x,i)=>x==='meat'&&hn[i]>0)||bag.some(q=>q&&q.it==='meat'));if(cook){p.cookT=(p.cookT||0)+dt;if(p.cookT>=COOKT){p.cookT=0;useMat('meat',1);if(!giveAny('roast',1))dropOut('roast',1,0);pick('roast',1);burst(p.x,p.y-14,6,'#ff9a3d',30,-30,.4);stats.cooked=(stats.cooked||0)+1;}}else if(p.cookT>0)p.cookT=Math.max(0,p.cookT-dt*.3);p.cookOn=cook;}
   {const mvg=I.x&&p.onGround&&(p.st==='idle'||p.st==='atk');if(p.tired&&p.sta>.3)p.tired=false;p.run=false;
    if(p.run&&mvg){p.sta=Math.max(0,p.sta-dt/T.staTime);p.staW=.8;if(p.sta<=0){p.tired=true;pollInput.spr=false;}}else{p.staW-=dt;if(p.staW<=0)p.sta=Math.min(1,p.sta+dt/T.staRegen);}
    if(MODE==='game'){if(p.food===undefined)p.food=1;p.food=Math.max(0,p.food-dt/T.hungerTime*(p.sleep?1.6:1));}p.sta=Math.min(p.sta,staMax());}
@@ -1577,7 +1576,7 @@ function stepDeer(dt){if(MODE!=='game'){deer=[];return;}
     else if(d.st==='flee'){const sp=d.hp<3?78:105;d.x=clamp(d.x+d.face*sp*dt,30,WORLD-30);d.ph+=dt*16;d.ft=(d.ft||3)-dt;if(d.ft<=0){d.st='graze';d.t=0;}}
     if(ad>W*1.6)d.gone=true;}
   deer=deer.filter(d=>!d.gone);}
-function hitDeer(d,dmg,by){d.hp-=dmg;d.flash=.08;burst(d.x,GROUND-8,8,'#857667',80,260,.5);if(d.hp<=0){d.gone=true;dropBP(['ftrousers','fhood'],d.x,GROUND-8,.08);if(by){killOut.push([++killId,by,Math.round(d.x),'d',0,0]);}else stats.kills.d=(stats.kills.d||0)+1;burst(d.x,GROUND-6,14,'#6a5d52',70,200,.6);
+function hitDeer(d,dmg,by){d.hp-=dmg;d.flash=.08;burst(d.x,GROUND-8,8,'#857667',80,260,.5);if(d.hp<=0){d.gone=true;dropBP(['ftrousers','fhood'],d.x,GROUND-8,.06);if(by){killOut.push([++killId,by,Math.round(d.x),'d',0,0]);}else stats.kills.d=(stats.kills.d||0)+1;burst(d.x,GROUND-6,14,'#6a5d52',70,200,.6);
     for(let i=0;i<(d.k<1?3:4);i++)drops.push({id:++WID,x:d.x+(Math.random()-.5)*8,y:GROUND-6,vx:(Math.random()-.5)*60,vy:-40-Math.random()*40,it:i<(d.k<1?2:3)?'meat':'bio',t:0});}
   else{const hx=by&&peers[by]?peers[by].x:p.x;d.st='flee';d.face=sgn(d.x-hx)||1;d.t=0;d.ft=.8+Math.random()*1.4;}}
 function drawDeer(){for(const d of deer){const f=d.face,S=d.k,G=GROUND,run=d.st==='flee',walk=run||Math.floor(d.t/3)%3===1,head=!run&&Math.floor(d.t/3)%3===0,hop=run?Math.abs(Math.sin(d.ph))*3:0,x=Math.round(d.x),y=G-Math.round(hop);
@@ -2103,7 +2102,7 @@ function stepVehicle(dt){if(veh.parts===undefined)veh.parts=6;
     if(ri<0){veh.trT=.6;if(!veh.trNo){veh.trNo=1;veh.msg='Turret: no scrap rounds in storage';veh.msgT=2.5;}}
     else{for(const e of enemies){if(e.st==='dead'||e.st==='rise')continue;const d=Math.abs(e.x-vx);if(d<bd&&Math.abs((e.y||GROUND)-GROUND)<30){bd=d;best=e;}}
     if(best){veh.trT=1.5;veh.trD=sgn(best.x-vx)||1;veh.trF=.1;veh.trNo=0;if(--vinv[ri].n<=0)vinv[ri]=null;if(NRP)NRP.rounds++;const mx=veh.x+24+veh.trD*8,my=GROUND-54;burst(mx,my,5,'#ffe2a8',120,0,.1);parts.push({x:mx,y:my,vx:veh.trD*700,vy:(best.y||GROUND)-16-my>0?60:-20,g:0,life:.08,col:'#fff1c2'});sfx('swoosh_double',{vol:.45,rate:.7});burst(best.x,(best.y||GROUND)-16,6,best.type==='b'||best.type==='a'?'#857667':'#7f7d77',80,260,.4);TRHIT=true;dmgEnemy(best,1.5,false,veh.trD,null);TRHIT=false;if(best.st==='dead'&&NRP)NRP.kills++;}else veh.trT=.25;}}}
-  if(veh.fire){veh.fuel=Math.max(0,veh.fuel-dt*(veh.on&&veh.fast?2:1)*(veh.up&&veh.up.eco?.65:1)*(1+.5*nightAmt()));if(veh.fuel<=0){veh.fire=false;veh.on=false;burst(veh.x,GROUND-20,10,'#6b7684',40,-30,.6);}}
+  if(veh.fire){veh.fuel=Math.max(0,veh.fuel-dt*.85*(veh.on&&veh.fast?2:1)*(veh.up&&veh.up.eco?.65:1)*(1+.5*nightAmt()));if(veh.fuel<=0){veh.fire=false;veh.on=false;burst(veh.x,GROUND-20,10,'#6b7684',40,-30,.6);}}
   const miss=6-veh.parts,pf=miss>=3?0:miss===2?.45:miss===1?.72:1;if(veh.on&&pf===0){veh.on=false;veh.msg='Too many parts missing';veh.msgT=2.2;}
   const tg=veh.on&&veh.fire?T.vSpeed*veh.dir*pf:0,acc=T.vAccel*(tg===0||Math.sign(tg)!==Math.sign(veh.v)&&veh.v!==0?2.5:1);veh.v+=clamp(tg-veh.v,-acc*dt,acc*dt);
   veh.x+=veh.v*dt;veh.ph+=veh.v*dt;if(p.deck&&p.onGround&&!p.inside)p.x+=veh.v*dt;
@@ -2411,7 +2410,7 @@ function step(dt){
   // Sturmwind schiebt draussen leicht nach links
   if(T.storm>.4&&!p.inside&&caveF<.5&&!p.sleep&&!p.deck&&!p.climb&&p.st!=='dead'&&p.y<GROUND+2)p.x-=dt*(T.storm-.4)*16;
   if(Math.random()<dt*7)parts.push({x:BARREL+(Math.random()-.5)*6,y:GROUND-15,vx:(Math.random()-.5)*12-T.storm*50,vy:-16-Math.random()*22,g:-8,life:.5+Math.random()*.9,col:Math.random()<.5?'#ff9a3d':'#ffc46b'});
-  if(p.st!=='dead'&&!p.inside&&p.hp<5&&(Math.abs(p.x-BARREL)<T.healRange||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<fireR(c)*.8&&Math.abs(c.y-p.y)<24))&&p.inv<=0&&p.temp>=.25){
+  if(p.st!=='dead'&&!p.inside&&p.hp<5&&(Math.abs(p.x-BARREL)<T.healRange||ovenHot()||camps.some(c=>c.kind==='fire'&&Math.abs(c.x-p.x)<fireR(c)*.8&&Math.abs(c.y-p.y)<24))&&p.inv<=0&&p.temp>=.25){
     p.heal=(p.heal||0)+dt;
     if(Math.random()<dt*5)parts.push({x:p.x+(Math.random()-.5)*8,y:p.y-4-Math.random()*14,vx:0,vy:-14,g:-6,life:.5,col:'#ffc46b'});
     if(p.heal>=T.healTime){p.heal=0;p.hp++;burst(p.x,p.y-12,10,'#ffc46b',40,-40,.5);}
@@ -2476,13 +2475,16 @@ function frame(ts){
   audioFrame();autoSave(dt);netInfoUpdate(dt);if(inMenu)lookPreview();render(dt);tipUpdate();hpUpdate();insUpdate();tempUpdate();staUpdate();barUpdate();requestAnimationFrame(frame);
 }
 const hpEl=document.getElementById('hp'),insEl=document.getElementById('ins'),insFill=insEl.querySelector('b');let hpKey='',insKey='';
-function insUpdate(){const v=clamp(p.ins||0,0,100),k=Math.round(v*2);if(k===insKey)return;insKey=k;insFill.style.width=v.toFixed(1)+'%';insEl.className=v>=75?'s3':v>=50?'s2':'';}
+// Trend wie in No Man's Sky: 1-3 Pfeile rechts neben dem Balken, links = sinkt, rechts = steigt
+const TRD={t:0,i:0,tp:null,ip:null},trTxt=(r,a,b,c)=>{const m=Math.abs(r),n=m>=c?3:m>=b?2:m>=a?1:0;return n?(r<0?'‹':'›').repeat(n):'';};const insTr=insEl.querySelector('i.tr'),tempTr=document.querySelector('#temp i.tr');
+function trendStep(dt){if(dt<=0)return;if(TRD.tp!==null){const k=Math.min(1,dt*2.5);TRD.t+=((p.temp-TRD.tp)/dt-TRD.t)*k;TRD.i+=(((p.ins||0)-TRD.ip)/dt-TRD.i)*k;}TRD.tp=p.temp;TRD.ip=p.ins||0;}
+function insUpdate(){const v=clamp(p.ins||0,0,100),tr=trTxt(TRD.i,.05,.15,2),k=Math.round(v*2)+tr;if(k===insKey)return;insKey=k;insFill.style.width=v.toFixed(1)+'%';insEl.className=v>=75?'s3':v>=50?'s2':'';insTr.textContent=tr;}
 function hpUpdate(){
   const hl=p.heal>0?Math.round(p.heal/T.healTime*8):0,key=p.hp+':'+hl;if(key===hpKey)return;hpKey=key;
   let h='';for(let i=0;i<5;i++)h+='<i'+(i<p.hp?' class="f"':'')+'>'+(i===p.hp&&hl?'<u style="width:'+(hl/8*100)+'%"></u>':'')+'</i>';hpEl.innerHTML=h;
 }
 const tempEl=document.getElementById('temp'),tempMark=tempEl.querySelector('b');let tempKey='';
-function tempUpdate(){const k=Math.round(p.temp*200)+(p.temp<.25?'c':'');if(k===tempKey)return;tempKey=k;tempMark.style.left=(p.temp*100).toFixed(1)+'%';tempEl.classList.toggle('crit',p.temp<.25);}
+function tempUpdate(){const tr=trTxt(TRD.t,.004,.015,.025),k=Math.round(p.temp*200)+(p.temp<.25?'c':'')+tr;if(k===tempKey)return;tempKey=k;tempMark.style.left=(p.temp*100).toFixed(1)+'%';tempEl.classList.toggle('crit',p.temp<.25);tempTr.textContent=tr;}
 const staEl=document.getElementById('sta'),staFill=staEl.querySelector('b');let staKey='';
 function staUpdate(){const mx=Math.round(staMax()*100),k=Math.round(p.sta*100)+(p.tired?'t':'')+mx;if(k===staKey)return;staKey=k;staEl.style.background='linear-gradient(to right,#2a3644 '+mx+'%,#0a0e13 '+mx+'%)';staFill.style.width=(p.sta*100).toFixed(0)+'%';staEl.classList.toggle('tired',p.tired);}
 const barEl=document.getElementById('bar');let barKey='';
@@ -2559,13 +2561,10 @@ function fit(){
   cv.style.width=Math.round(W*s)+'px';cv.style.height=Math.round(H*s)+'px';
   cv.style.marginRight=pw?pw+'px':'0';
   const ev=document.getElementById('edge');ev.style.left=cv.offsetLeft+'px';ev.style.top=cv.offsetTop+'px';ev.style.width=cv.offsetWidth+'px';ev.style.height=cv.offsetHeight+'px';
-  hpEl.style.setProperty('--s',s);hpEl.style.left=(cv.offsetLeft+6*s)+'px';hpEl.style.top=(cv.offsetTop+6*s)+'px';
-  insEl.style.setProperty('--s',s);insEl.style.left=(cv.offsetLeft+6*s)+'px';insEl.style.top=(cv.offsetTop+12*s)+'px';
-  barEl.style.setProperty('--s',s);barEl.style.left=(cv.offsetLeft+cv.offsetWidth/2)+'px';barEl.style.top=(cv.offsetTop+cv.offsetHeight-20*s)+'px';
+  const hs=s*1.2;hpEl.style.setProperty('--s',hs);hpEl.style.left=(cv.offsetLeft+6*s)+'px';hpEl.style.top=(cv.offsetTop+6*s)+'px';   insEl.style.setProperty('--s',hs);insEl.style.left=(cv.offsetLeft+6*s)+'px';insEl.style.top=(cv.offsetTop+13*s)+'px';   barEl.style.setProperty('--s',hs);barEl.style.left=(cv.offsetLeft+cv.offsetWidth/2)+'px';barEl.style.top=(cv.offsetTop+cv.offsetHeight-20*s)+'px';
   invEl.style.setProperty('--s',s);invEl.style.left=cv.offsetLeft+'px';invEl.style.width=cv.offsetWidth+'px';invEl.style.top=(cv.offsetTop+cv.offsetHeight-24*s)+'px';
-  keysEl.style.setProperty('--s',s);keysEl.style.left=(cv.offsetLeft+cv.offsetWidth-5*s)+'px';keysEl.style.top=(cv.offsetTop+cv.offsetHeight-5*s)+'px';
-  tempEl.style.setProperty('--s',s);tempEl.style.left=(cv.offsetLeft+6*s)+'px';tempEl.style.top=(cv.offsetTop+cv.offsetHeight-10*s)+'px';
-  staEl.style.setProperty('--s',s);staEl.style.left=(cv.offsetLeft+6*s)+'px';staEl.style.top=(cv.offsetTop+cv.offsetHeight-15*s)+'px';
+  keysEl.style.setProperty('--s',hs);keysEl.style.left=(cv.offsetLeft+cv.offsetWidth-5*s)+'px';keysEl.style.top=(cv.offsetTop+cv.offsetHeight-5*s)+'px';
+  tempEl.style.setProperty('--s',hs);tempEl.style.left=(cv.offsetLeft+6*s)+'px';tempEl.style.top=(cv.offsetTop+cv.offsetHeight-10*s)+'px';   staEl.style.setProperty('--s',hs);staEl.style.left=(cv.offsetLeft+6*s)+'px';staEl.style.top=(cv.offsetTop+cv.offsetHeight-16.5*s)+'px';
 }
 addEventListener('resize',fit);
 
