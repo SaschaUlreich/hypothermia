@@ -569,7 +569,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.43 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.44 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}},turret:{c:{metal:6,escrap:3,rounds:6}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6,tblade:1.5},FIST=.5,DUR={sword:75,crowbar:50,spear:65,sawblade:60,tblade:160},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,quartz:1,titan:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -832,7 +832,7 @@ function resetScene(){const ed=MODE==='editor',fresh=!!resetScene.keep||!netOn;
   if(!ed&&!netOn&&!resetScene.keep)genWorld('game',(Math.random()*1e9)|0);
   if(fresh)for(const t of trees){t.hp=10;t.dead=false;t.shake=0;}drops=[];
   Object.assign(p,{x:TANK+18,y:GROUND,vx:0,vy:0,face:1,onGround:true,st:'idle',t:0,combo:0,hp:5,torch:false,lit:false,tt:9,drop:0,up:false,inside:false,temp:.56,cold:0,food:1,sta:1,staW:0,tired:false,back:false,swapped:0,inv:0,coy:0,jbuf:0,abuf:0,rbuf:0,rollCd:0,rdir:1,ph:0,ins:0,insStage:0,deck:false,sleep:0,slT:0,hwb:0,hitSet:new Set()});
-  enemies=[];parts=[];fp=[];rack.n=3;hl=[0,0,0,0,0];camps=[];corpses=[];roots=[];deer=[];deerT=6;copen=false;bandT=100;raidNight=-1;{const lr=rng(SEED+11),LT=['fiber','fiber','bandage','ration','wood','coal','coal','metal'];HOUSES.forEach((h,i)=>{if(fresh){h.pw=ed?600:0;h.sw=true;}h.msgT=0;if(h.cp){if(fresh){h.pw=360;h.sw=false;}h.table=[{it:'metal',n:3,life:0},{it:'escrap',n:1,life:0}];}else h.table=i===0?[{it:'fiber',n:1,life:0},{it:'bandage',n:1,life:0}]:[];if(i&&!h.cp)for(let k=0,n=1+Math.floor(lr()*3);k<n;k++){const it=LT[Math.floor(lr()*LT.length)];h.table.push({it,n:it==='bandage'||it==='ration'||it==='metal'?1:1+Math.floor(lr()*2),life:0});}if(fresh){const b=rollBP('table');if(b)h.table.push(b);}h.table.takeOnly=true;});useHouse(houseNear(p.x));}coals=[];coalT=2;cont=null;vopen=false;vcur=0;sel=0;placed=[];vehHold=0;insT=10;
+  enemies=[];parts=[];fp=[];rack.n=3;hl=[0,0,0,0,0];camps=[];corpses=[];roots=[];deer=[];deerT=6;copen=false;bandT=100;raidNight=-1;raidN=0;{const lr=rng(SEED+11),LT=['fiber','fiber','bandage','ration','wood','coal','coal','metal'];HOUSES.forEach((h,i)=>{if(fresh){h.pw=ed?600:0;h.sw=true;}h.msgT=0;if(h.cp){if(fresh){h.pw=360;h.sw=false;}h.table=[{it:'metal',n:3,life:0},{it:'escrap',n:1,life:0}];}else h.table=i===0?[{it:'fiber',n:1,life:0},{it:'bandage',n:1,life:0}]:[];if(i&&!h.cp)for(let k=0,n=1+Math.floor(lr()*3);k<n;k++){const it=LT[Math.floor(lr()*LT.length)];h.table.push({it,n:it==='bandage'||it==='ration'||it==='metal'?1:1+Math.floor(lr()*2),life:0});}if(fresh){const b=rollBP('table');if(b)h.table.push(b);}h.table.takeOnly=true;});useHouse(houseNear(p.x));}coals=[];coalT=2;cont=null;vopen=false;vcur=0;sel=0;placed=[];vehHold=0;insT=10;
   for(const c of CAVES)if(c.lgc)for(const q of c.lgc)coals.push({x:q[0],y:q[1]});for(let i=0;i<8;i++)spawnCoal();eq=[null,null,null,null,null];
   if(ed){hn=[1,0,0,0,0];inv=['sword',null,null,null,null];bag=[{it:'wood',n:4},{it:'metal',n:2},{it:'bio',n:3},{it:'fiber',n:2},{it:'escrap',n:1},{it:'coal',n:3},null,null,null,null];
     Object.assign(veh,{x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60});vinv=[{it:'coal',n:3},{it:'torch',n:1},null,null,null,null];}
@@ -935,7 +935,7 @@ function stepDrops(dt){for(const c of corpses)if(c.sink)c.sink+=dt;corpses=corps
 // Wahnsinn: steigt im Spiel von selbst, nachts schneller, am Licht langsamer. Ab 25 kommen Kreaturen, ab 50 auch Stalker.
 function stepInsanity(dt){if(p.st==='dead')return;
   // Wahnsinn haengt nur an der Lichtmenge: im Licht langsam, im Dunkeln (Nacht oder Hoehle) schnell, egal ob man steht oder geht
-  if(MODE==='game'){const lf=(d,R)=>clamp((R*1.3-d)/(R*.8),0,1),hr=T.healRange;let L=Math.max(lf(Math.abs(p.x-BARREL),hr),myLight()?.75:0,veh.fire?lf(Math.abs(p.x-(veh.x+6)),84):0,veh.up&&veh.up.lamp?lf(Math.abs(p.x-(veh.x+60)),70)*.9:0);
+  if(MODE==='game'){const lf=(d,R)=>clamp((R*1.3-d)/(R*.8),0,1),hr=T.healRange;let L=Math.max(lf(Math.abs(p.x-BARREL),hr),myLight()?.75:0,veh.fire?lf(Math.abs(p.x-(veh.x+6)),110):0,veh.up&&veh.up.lamp?lf(Math.abs(p.x-(veh.x+60)),70)*.9:0);
     for(const c of camps)if(c.kind==='fire')L=Math.max(L,lf(Math.abs(c.x-p.x),fireR(c)*.6));for(const t of placed)if(t.lit)L=Math.max(L,lf(Math.abs(t.x-p.x),hr)*.85);
     for(const h of HOUSES)if(h.light)L=Math.max(L,lf(Math.abs(h.x-p.x),60));if(p.inside)L=Math.max(L,house.light?1:.4);if(p.sleep)L=Math.max(L,.8);
     const d=Math.max(nightAmt(),p.y>GROUND+3?clamp(.5+(p.y-GROUND)/120,0,1):0),dark=d*(1-L);p.lightAmt=L;
@@ -946,12 +946,12 @@ function stepInsanity(dt){if(p.st==='dead')return;
   // Ueberfaelle aufs Fahrzeug: ab der ersten Hoehle, oefter, wenn niemand beim Fahrzeug ist. Dann kommen sie am Fahrzeug an, nicht beim Spieler
   if(MODE==='game'&&CAVES.length&&P.some(q=>!q.inside&&q.x>CAVES[0].x0-200)){const away=P.every(q=>Math.abs(q.x-veh.x)>170),prog=clamp((Math.max(stats.far||0,...P.map(q=>q.x))-TANK)/(WORLD-TANK),0,1);bandT-=dt*(away?1.4:1)*(SLALL?lerp(.35,1.6,prog):1);if(bandT<=0){bandT=lerp(150,75,prog)+Math.random()*50;const nb=enemies.filter(e=>e.type==='b'&&!e.camp).length,a=P[Math.floor(Math.random()*P.length)],ax=away?veh.x:(netOn?a.x:undefined),dayI=Math.floor((stats.t+T.dayLen*.03)/T.dayLen);
       // Im Schlaf hoechstens ein Ueberfall pro Nacht, meist nur aufs Fahrzeug (vo): ohne Wache oder Turm passiert er einfach
-      if(SLALL&&raidNight===dayI)bandT=30;else if(nb<1+n){if(SLALL)raidNight=dayI;const vo=SLALL&&Math.random()<lerp(.8,.5,prog),n0=enemies.length;for(let i=0;i<n;i++)spawnEnemy('b',ax);if(Math.random()<prog*.3)spawnEnemy('b',ax);if(vo)for(let i=n0;i<enemies.length;i++)enemies[i].vo=true;}}}
+      if(SLALL&&raidNight===dayI&&raidN>=1+(prog>.5?1:0)+(prog>.8?1:0))bandT=30;else if(nb<1+n){if(SLALL){if(raidNight!==dayI)raidN=0;raidNight=dayI;raidN++;}const vo=SLALL&&Math.random()<lerp(.8,.5,prog),n0=enemies.length;for(let i=0;i<n;i++)spawnEnemy('b',ax);if(Math.random()<prog*.3)spawnEnemy('b',ax);if(vo)for(let i=n0;i<enemies.length;i++)enemies[i].vo=true;}}}
   for(const q of P){if(q.ins<35||q.inside)continue;const id=q.k||'me',RN=roots.filter(r=>Math.abs(r.x-q.x)<320),nc=Math.min(2,RN.reduce((a,r)=>a+r.lv,0)/3),cap=Math.min(4+(progF()>.5?1:0)+(progF()>.85?1:0),1+Math.floor((q.ins-35)/25)+Math.floor(nc));
     if(insTs[id]===undefined)insTs[id]=50;
     if(enemies.filter(e=>(e.type==='w'||e.type==='s')&&(!netOn||Math.abs(e.x-q.x)<W)).length<cap){insTs[id]-=dt*(1+nc*.4);if(insTs[id]<=0){insTs[id]=lerp(45,18,clamp((q.ins-35)/50,0,1))*(1-.3*progF());{const ty=q.ins>=50&&progF()>.3&&Math.random()<.35?'s':'w',R=RN.filter(r=>r.lv>=2&&Math.abs(r.x-q.x)>70).sort((a,b)=>b.lv-a.lv)[0];if(R&&Math.random()<Math.min(.8,.2*R.lv))spawnEnemy(ty,undefined,R.x+(Math.random()-.5)*10);else spawnEnemy(ty,netOn?q.x:undefined);}}}}}
 
-let insTs={},raidNight=-1,tgtPeer=null,hitOut=[],hitId=0,killOut=[],killId=0,enId=0,myKey='',bvOut=[],bvId=0,seenX={},lastGo=0,netEn=null;
+let insTs={},raidNight=-1,raidN=0,tgtPeer=null,hitOut=[],hitId=0,killOut=[],killId=0,enId=0,myKey='',bvOut=[],bvId=0,seenX={},lastGo=0,netEn=null;
 function players(){const L=[{k:null,x:p.x,y:p.y,alive:p.st!=='dead',inside:p.inside,vx:p.vx,ins:p.ins||0,cr:!!p.crouch,run:!!p.run,rl:p.st==='roll',lit:myLight(),slp:!!p.sleep}];if(netOn)for(const k in peers){const q=peers[k],s=q.pr&&q.pr.s;if(Array.isArray(s)&&q.init)L.push({k,x:q.x,y:q.y,alive:s[3]!=='dead',inside:!!s[14],vx:+s[12]||0,ins:+s[13]||0,cr:!!s[16],run:!!s[9],rl:s[3]==='roll',lit:!!s[7]&&s[6]==='torch',slp:!!s[17]});}return L;}
 // Zeitraffer im Coop nur, wenn alle Lebenden schlafen (Host entscheidet, Clients bekommen es im Weltzustand)
 let SLALL=false;function sleepLapse(){return !!p.sleep&&(!netOn||SLALL);}
@@ -1104,7 +1104,7 @@ function stepTemp(dt){
   if(!p.inside)for(const c of camps){const d=Math.abs(c.x-p.x);if(Math.abs(c.y-p.y)>24)continue;if(c.kind==='fire'){const R=fireR(c)*.8;if(d<R)tg+=.5*(1-d/R);}else if(c.kind==='tent'&&d<16)tg+=p.sleep?.08:.18;}
   if(fire&&T.storm>.3)tg=Math.max(tg,.3);
   if(held()==='torch'&&p.lit)tg+=.08;
-  let vf=false;{const dv=Math.abs(p.x-(veh.x+6));if(veh.fire&&!p.inside&&dv<84){tg+=.26*Math.min(1,(1-dv/84)*1.25);vf=true;}
+  let vf=false;{const dv=Math.abs(p.x-(veh.x+6));if(veh.fire&&!p.inside&&dv<110){tg+=.26*Math.min(1,(1-dv/110)*1.25);vf=true;}
     // Waermflasche: am brennenden Ofen fuellen, unterwegs 100 s Waerme, auch im Schlaf
     if(eq.includes('bottle')){if(veh.fire&&!p.inside&&dv<30){const was=p.hwb||0;p.hwb=Math.min(1,was+dt/12);if(was<1&&p.hwb>=1)say('Hot water bottle is full.');}else if(!p.inside&&!vf&&(p.hwb||0)>0){p.hwb=Math.max(0,p.hwb-dt/100);tg+=.16;}}}
   for(const t of placed)if(t.lit&&Math.abs(t.x-p.x)<34&&Math.abs(t.y-p.y)<20){tg+=.14;break;}
