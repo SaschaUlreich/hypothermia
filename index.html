@@ -561,7 +561,7 @@ function houseNear(x){let b=HOUSES[0];for(const h of HOUSES)if(Math.abs(h.x-x)<M
 function eachHouse(fn){const c=house;for(const h of HOUSES){useHouse(h);fn(h);}useHouse(c);}
 const nearHouse=(x,a)=>HOUSES.some(h=>x>h.x-HL-a&&x<h.x+76+a);
 // Versionsnummer: bei jedem Commit hochzaehlen, steht rechts unten im Menue und in der Pause
-const VER='v0.37 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
+const VER='v0.38 · 2026-12-21';for(const el of document.querySelectorAll('.ov .ver'))el.textContent=VER;
 let LEFT=640,VMIN=-558,VMAX=-16,WORLD=880,CPS=[],termOpen=false,MODE='editor',inMenu=true,SEED=1,trees=[],items=[],drops=[],insT=10;const UPG={eco:{c:{metal:4,escrap:2}},lamp:{c:{metal:3,escrap:2,coal:1}},plate:{c:{metal:6}},tank:{c:{metal:3,fiber:2}}},upgList=()=>Object.keys(UPG).map(k=>({it:k,c:UPG[k].c,n:1,upg:true}));const fuelMax=()=>T.vFuelMax*(veh.up&&veh.up.tank?2:1);
 const WEAPON={sword:1,crowbar:1,spear:2,sawblade:1.6},FIST=.5,DUR={sword:75,crowbar:50,spear:65,sawblade:60},veh={x:-230,v:0,on:false,dir:1,ph:0,fire:true,fuel:60,up:{}};let vehHold=0,vinv=[],bag=[],cont=null,ccols=6,vopen=false,vcur=0,vdp=0,hn=[1,0,0,0,0];
 const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,tent:1,meat:1,ration:1,rounds:1,battery:1,charcoal:1,briq:1,piton:1},FUELF={coal:1,wood:.4,bio:.2,fiber:.1,charcoal:1.5,briq:1.2},
@@ -569,16 +569,18 @@ const STACK={coal:1,wood:1,metal:1,bio:1,fiber:1,escrap:1,bandage:1,campfire:1,t
     gun:'Improvised Gun',rounds:'Scrap Rounds',battery:'Battery',sawblade:'Sawblade',hood:'Hood',coat:'Coat',gloves:'Gloves',trousers:'Trousers',boots:'Boots',fhood:'Fur Hood',fcoat:'Fur Coat',fmitts:'Fur Mitts',ftrousers:'Fur Trousers',fboots:'Fur Boots',backpack:'Backpack',charcoal:'Charcoal burner',briq:'Bio Briquette',
     shotgun:'Scrap Shotgun',spikes:'Climbing Spikes',lantern:'Lantern',elantern:'Electric Lantern',siren:'Siren MK1',piton:'Climbing Piton'};
 // Kleidung: Platz am Koerper und wie stark sie das Auskuehlen draussen bremst. Schusswaffen, Lampen
-const CLOTH={hood:0,coat:1,gloves:2,trousers:3,boots:4,spikes:4,fhood:0,fcoat:1,fmitts:2,ftrousers:3,fboots:4},INSUL={hood:.07,coat:.18,gloves:.05,trousers:.1,boots:.07,spikes:.03,fhood:.14,fcoat:.34,fmitts:.1,ftrousers:.18,fboots:.14};
+// Kleidung ist ein Dreiteiler (Kopf, Koerper mit Handschuhen, Beine mit Stiefeln), dazu zwei Gear-Plaetze (3 und 4)
+const CLOTH={hood:0,coat:1,trousers:2,fhood:0,fcoat:1,ftrousers:2},GEARI={spikes:1},INSUL={hood:.1,coat:.24,trousers:.16,fhood:.2,fcoat:.44,ftrousers:.3,gloves:.05,boots:.07,fmitts:.1,fboots:.14};
+const eqSlot=(it,i)=>CLOTH[it]!==undefined?CLOTH[it]:GEARI[it]?(i!==undefined&&i>=3?i:(eq[3]&&!eq[4]?4:3)):-1;
 const GUN={gun:{dmg:3,range:130,ammo:1,cd:.55},shotgun:{dmg:4,range:48,ammo:2,cd:1,wide:1}},LAMP={lantern:{max:600},elantern:{bat:1,max:900}};
 let eq=[null,null,null,null,null];
 // Blueprints: Stufe und wo sie oefter liegen. Alle Rezepte, die Grundrezepte ohne Blueprint
-const BPS={gun:{t:'c',at:'corpse'},battery:{t:'c',at:'caveDeep'},sawblade:{t:'c',at:'chest'},fhood:{t:'c',at:'table'},fcoat:{t:'r',at:'chest'},fmitts:{t:'c',at:'corpse'},ftrousers:{t:'c',at:'corpse'},fboots:{t:'c',at:'table'},backpack:{t:'c',at:'table'},charcoal:{t:'c',at:'caveTop'},briq:{t:'c',at:'stalker'},
+const BPS={gun:{t:'c',at:'corpse'},battery:{t:'c',at:'caveDeep'},sawblade:{t:'c',at:'chest'},fhood:{t:'c',at:'table'},fcoat:{t:'r',at:'chest'},ftrousers:{t:'c',at:'corpse'},backpack:{t:'c',at:'table'},charcoal:{t:'c',at:'caveTop'},briq:{t:'c',at:'stalker'},
   spear:{t:'r',at:'chest'},shotgun:{t:'r',at:'chest'},spikes:{t:'r',at:'caveDeep'},lantern:{t:'r',at:'stalker'},elantern:{t:'r',at:'caveDeep'},siren:{t:'r',at:'stalker'}};
 const RDEF={torch:{c:{wood:1,fiber:2}},sword:{c:{metal:2,fiber:1}},bandage:{c:{fiber:5}},ration:{c:{bio:4}},campfire:{c:{wood:3,coal:1}},tent:{c:{fiber:4,wood:2}},piton:{c:{metal:1,wood:1},n:2},
-  gun:{c:{metal:5,wood:2}},rounds:{c:{metal:1},n:3},battery:{c:{escrap:2,metal:1}},sawblade:{c:{metal:4,fiber:2}},hood:{c:{fiber:3}},coat:{c:{fiber:6,bio:2}},gloves:{c:{fiber:3}},trousers:{c:{fiber:5}},boots:{c:{fiber:4,wood:1}},fhood:{c:{fiber:7,wood:1}},fcoat:{c:{fiber:14,wood:2,meat:1}},fmitts:{c:{fiber:6,wood:1}},ftrousers:{c:{fiber:10,wood:1}},fboots:{c:{fiber:8,wood:2}},backpack:{c:{fiber:6,wood:2}},charcoal:{c:{wood:5},out:'coal'},briq:{c:{bio:5}},
+  gun:{c:{metal:5,wood:2}},rounds:{c:{metal:1},n:3},battery:{c:{escrap:2,metal:1}},sawblade:{c:{metal:4,fiber:2}},hood:{c:{fiber:3}},coat:{c:{fiber:8,bio:2}},trousers:{c:{fiber:7,wood:1}},fhood:{c:{fiber:7,wood:1}},fcoat:{c:{fiber:16,wood:2,meat:1}},ftrousers:{c:{fiber:12,wood:2}},backpack:{c:{fiber:6,wood:2}},charcoal:{c:{wood:5},out:'coal'},briq:{c:{bio:5}},
   spear:{c:{wood:3,metal:2}},shotgun:{c:{metal:6,wood:2,escrap:3}},spikes:{c:{metal:3,fiber:2}},lantern:{c:{metal:2,escrap:1,coal:2}},elantern:{c:{metal:3,escrap:3}},siren:{c:{metal:4,escrap:3}}};
-const BASE_R=['torch','sword','bandage','ration','campfire','tent','piton','hood','coat','gloves','trousers','boots'];for(const k in BPS)NAMES['bp:'+k]='Blueprint: '+NAMES[k];
+const BASE_R=['torch','sword','bandage','ration','campfire','tent','piton','hood','coat','trousers'];for(const k in BPS)NAMES['bp:'+k]='Blueprint: '+NAMES[k];
 let bpUn=new Set(),bpSeen=new Set(),bpStreak=0,RECIPES=[];
 // Werkbank-Tabs: Alle immer, die anderen erst, wenn ein Rezept hineinpasst
 const CATS=[['all','All','<svg viewBox="0 0 10 10"><path d="M1 1h3v3H1zM6 1h3v3H6zM1 6h3v3H1zM6 6h3v3H6z" fill="currentColor"/></svg>'],
@@ -586,7 +588,7 @@ const CATS=[['all','All','<svg viewBox="0 0 10 10"><path d="M1 1h3v3H1zM6 1h3v3H
   ['eq','Equipment','<svg viewBox="0 0 10 10"><path d="M3 1h1v1h2V1h1l2 1v3H8v4H2V5H1V2z" fill="currentColor"/><path d="M4 2h2v1H4z" fill="#0a0e13"/></svg>'],
   ['food','Food','<svg viewBox="0 0 10 10"><path d="M1 5h8v1H8v1H7v1H3V7H2V6H1zM4 1h1v3H4zM6 2h1v2H6z" fill="currentColor"/></svg>'],
   ['util','Utility','<svg viewBox="0 0 10 10"><path d="M5 1h1v1h1v1h1v1h1v1h1v1h1v2H0V7h1V6h1V5h1V4h1V3h1V2h1zM4 7h3V6H6V5H5v1H4z" fill="currentColor"/></svg>']];
-const CATOF=k=>WEAPON[k]||GUN[k]||k==='rounds'?'wpn':CLOTH[k]!==undefined||k==='backpack'||LAMP[k]||k==='battery'?'eq':k==='ration'?'food':'util';
+const CATOF=k=>WEAPON[k]||GUN[k]||k==='rounds'?'wpn':CLOTH[k]!==undefined||GEARI[k]||k==='backpack'||LAMP[k]||k==='battery'?'eq':k==='ration'?'food':'util';
 let ctab='all';const tabsOf=()=>termOpen?[]:CATS.filter(c=>c[0]==='all'||RECIPES.some(r=>CATOF(r.it)===c[0]));
 const RL=()=>{if(termOpen||ctab==='all')return RECIPES;const L=RECIPES.filter(r=>CATOF(r.it)===ctab);if(!L.length){ctab='all';ccur=0;return RECIPES;}return L;};
 function setTab(d,wrap){const T=tabsOf();if(T.length<2)return false;let i=T.findIndex(c=>c[0]===ctab);if(i<0)i=0;let j=i+d;if(wrap)j=(j+T.length)%T.length;if(j<0||j>=T.length)return false;ctab=T[j][0];ccur=0;rumble(15,.1);return true;}
@@ -606,7 +608,7 @@ function learnAll(){let n=0;for(let i=0;i<5;i++)if(inv[i]&&inv[i].slice(0,3)==='
 // Scrappen: ein Stueck zerlegen gibt ein Drittel der Rohstoffe zurueck, mindestens eins vom teuersten
 function scrapOf(it){const d=RDEF[it]||(it==='crowbar'?{c:{metal:2}}:null);if(!d||it==='piton')return null;const o={};let best=null;for(const m in d.c){const v=Math.floor(d.c[m]/3);if(v>0)o[m]=v;if(!best||d.c[m]>d.c[best])best=m;}if(!Object.keys(o).length)o[best]=1;return o;}
 const INFO2={eco:'Vehicle upgrade. The oven burns fuel 35 % slower.',lamp:'Vehicle upgrade. A light in front of the vehicle at night, slows madness nearby.',plate:'Vehicle upgrade. Bandits need twice as long to pry a part off.',tank:'Vehicle upgrade. The oven holds twice the fuel.',gun:'Fires one scrap round per shot. Damage 3, long range. Shoot with the attack button.',shotgun:'Eats 2 scrap rounds per shot. Hits everything close in front of you, hard.',rounds:'Ammunition for the gun and the shotgun.',battery:'Powers the electric lantern. In the inventory: hold it over the lantern and press quick move.',
-  sawblade:'Weapon. Damage 1.6, short reach, fairly quick. Also fells trees.',hood:'Head. Slows cooling outside a little.',coat:'Chest. Slows cooling outside a lot.',gloves:'Hands. Slows cooling outside a little.',trousers:'Legs. Slows cooling outside.',boots:'Feet. Slows cooling outside a little.',fhood:'Head. Trapper gear: slows cooling outside noticeably more than the hood.',fcoat:'Chest. Trapper gear: the warmest piece there is.',fmitts:'Hands. Trapper gear: slows cooling outside more than gloves.',ftrousers:'Legs. Trapper gear: slows cooling outside a lot.',fboots:'Feet. Trapper gear: slows cooling outside noticeably more than boots.',spikes:'Feet. Climbing costs half the stamina.',
+  sawblade:'Weapon. Damage 1.6, short reach, fairly quick. Also fells trees.',hood:'Head. Slows cooling outside a little.',coat:'Body. Coat with gloves: slows cooling outside a lot.',trousers:'Legs. Trousers with boots: slows cooling outside.',fhood:'Head. Trapper gear: slows cooling outside noticeably more than the hood.',fcoat:'Body. Trapper gear: fur coat with mitts, the warmest piece there is.',ftrousers:'Legs. Trapper gear: fur trousers with boots, slows cooling outside a lot.',gloves:'Old gloves. No longer used.',boots:'Old boots. No longer used.',fmitts:'Old mitts. No longer used.',fboots:'Old boots. No longer used.',spikes:'Gear. Climbing costs half the stamina.',
   backpack:'Crafting it adds a second row of five slots to your bag.',charcoal:'Burns five wood down to one coal. Exactly the same as found coal.',briq:'Fuel. Burns a bit better than coal.',lantern:'Light that does not burn down while it has fuel. In the inventory: hold fuel over it and press quick move to refill.',elantern:'Like the lantern, but runs on batteries. Hold a battery over it and press quick move.',
   siren:'Vehicle upgrade. Carry it to the vehicle and install it: it warns you when something comes near the vehicle.',piton:'Place it on a cave wall while climbing (hold the action button). Let go of jump next to it to hang there and get your breath back. Cannot be removed.'};
 function infoX(it,life){if(it.slice(0,3)==='bp:'){const k=it.slice(3);return 'Blueprint ('+(BPS[k].t==='r'?'Rare':'Common')+'). Open the workbench at the vehicle to unlock: '+NAMES[k]+'.';}if(LAMP[it])return INFO2[it]+'\n'+(life>0?'Charge '+Math.ceil(life)+' s':'Empty');return INFO2[it]||'';}
@@ -640,12 +642,12 @@ function putInto(a,o){const L=SL.len(a);if(STACK[o.it])for(let i=0;i<L;i++){cons
 function putAny(D,o){if(STACK[o.it])for(const a of D){const L=SL.len(a);for(let i=0;i<L;i++){const q=SL.get(a,i);if(q&&q.it===o.it){q.n+=o.n;SL.set(a,i,q);return true;}}}
   for(const a of D)if(putInto(a,o))return true;return false;}
 function curSlot(){if(ua==='c')return ur===0?['hot',uc]:ur===1?['bag',uc]:ur===2?['bag',5+uc]:['eq',uc];if(ua==='o'){const i=ur*3+uc;return i<uiOther.length?['other',i]:null;}return null;}
-function eqTake(i){if(uiHeld){if(CLOTH[uiHeld.it]!==i||uiHeld.n>1)return;const old=eq[i];eq[i]=uiHeld.it;uiHeld=old?{it:old,n:1,life:0}:null;}else if(eq[i]){uiHeld={it:eq[i],n:1,life:0};eq[i]=null;}else return;rumble(30,.2);}
+function eqTake(i){if(uiHeld){if(eqSlot(uiHeld.it,i)!==i||uiHeld.n>1)return;const old=eq[i];eq[i]=uiHeld.it;uiHeld=old?{it:old,n:1,life:0}:null;}else if(eq[i]){uiHeld={it:eq[i],n:1,life:0};eq[i]=null;}else return;rumble(30,.2);}
 function uiMove(){const c=curSlot();if(!c)return;
   if(uiHeld){const b=c[0]!=='eq'?SL.get(c[0],c[1]):null;if(b&&LAMP[b.it]){const L=LAMP[b.it],add=L.bat?(uiHeld.it==='battery'?300:0):fuelOf(uiHeld.it)*2;if(!add||(b.life||0)>=L.max-1)return;b.life=Math.min(L.max,(b.life||0)+add);SL.set(c[0],c[1],b);spend(uiHeld.it,1);if(--uiHeld.n<=0)uiHeld=null;rumble(40,.3);}return;}
   if(c[0]==='eq'){const it=eq[c[1]];if(it&&putAny(['bag','hot'],{it,n:1,life:0})){eq[c[1]]=null;rumble(30,.2);}return;}
   const o=SL.get(c[0],c[1]);if(!o)return;
-  if(CLOTH[o.it]!==undefined&&c[0]!=='other'){const k=CLOTH[o.it],old=eq[k];eq[k]=o.it;SL.set(c[0],c[1],old?{it:old,n:1,life:0}:null);rumble(30,.2);return;}
+  if(eqSlot(o.it)>=0&&c[0]!=='other'){const k=eqSlot(o.it),old=eq[k];eq[k]=o.it;SL.set(c[0],c[1],old?{it:old,n:1,life:0}:null);rumble(30,.2);return;}
   const dests=c[0]==='other'?['hot','bag']:uiOther&&!uiOther.takeOnly?['other']:[c[0]==='hot'?'bag':'hot'];
   if(putAny(dests,o)){SL.set(c[0],c[1],null);if(c[0]==='other'&&uiOther.takeOnly)gain(o.it,o.n);rumble(30,.2);}}
 // X nimmt das Ding an den Cursor, noch einmal X legt es am gewählten Platz ab oder tauscht.
@@ -796,7 +798,7 @@ function genWorld(mode,seed){MODE=mode;SEED=seed;const r=rng(seed);trees=[];item
     for(let i=0;i<3;i++){const tx=Math.round(250+i*75+r()*40);if(!blocked(tx,tx+12))trees.push(mkTree(tx,r));}
     let x=300;while(x<WORLD-260){x+=290+r()*480;if(Math.abs(x-BARREL)<50||Math.abs(x-RACK)<30||nearHouse(x,30)||nearCave(x,40,45)||CPS.some(c=>Math.abs(x-c.x)<150))continue;trees.push(mkTree(Math.round(x),r));}
     // Start-Blueprints vor dem Labor: ein Common fuer Waffe oder Ausruestung und ein beliebiges Common
-    if(hostSide()){const pick=pool=>{pool=pool.filter(k=>!bpSeen.has(k));const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);return k;};const k1=pick(['gun','sawblade','fhood','fmitts','ftrousers','fboots']),k2=pick(Object.keys(BPS).filter(k=>BPS[k].t==='c'));items.push({x:TANK+74,y:GROUND,it:'bp:'+k1},{x:TANK+98,y:GROUND,it:'bp:'+k2});}}
+    if(hostSide()){const pick=pool=>{pool=pool.filter(k=>!bpSeen.has(k));const k=pool[Math.floor(Math.random()*pool.length)];bpSeen.add(k);return k;};const k1=pick(['gun','sawblade','fhood','ftrousers']),k2=pick(Object.keys(BPS).filter(k=>BPS[k].t==='c'));items.push({x:TANK+74,y:GROUND,it:'bp:'+k1},{x:TANK+98,y:GROUND,it:'bp:'+k2});}}
   if(mode==='editor')bcamps=[];ores=[];
   for(const c of CAVES){useCave(c);const L=[LOWX-24];if(DROP)L.push(CEND-22);if(DROP&&c.drop>=90)L.push(LOWX+Math.round(c.dlen*.22));for(const x of L)ores.push({x:Math.round(x),y:Math.round(lowY(x)),hp:8,shake:0,dead:false});
     // Blueprints und E-Schrott in der Hoehle: oben am Ende des Abgangs, unten in der tiefen Kammer
@@ -887,7 +889,7 @@ function snapshot(){const o={v:1,mode:MODE,seed:SEED,tod:+T.tod.toFixed(4),pl:sn
   o.bc=bcamps.map(c=>[c.awake?1:0,cp(c.chest)]);o.en=enemies.filter(e=>e.st!=='dead').map(e=>[e.type,Math.round(e.x),Math.round(e.y),e.st==='sit'?'sit':e.type==='a'?'idle':'walk',e.hp,e.carry?1:0,e.sw?1:0,e.fem?1:0,e.camp?bcamps.indexOf(e.camp):-1]);
   o.or=ores.map(r=>r.hp);o.ro=roots.map(r=>[r.x,r.lv,Math.round(r.seed)]);o.tbs=HOUSES.map(h=>cp(h.table));o.hl=HOUSES.map(h=>h.sw?1:0);o.hg=HOUSES.map(h=>[Math.round(h.pw),h.gen]);o.bu=[...bpUn];o.bs=[...bpSeen];o.bk=bpStreak;o.pi=pitons.map(q=>[q.x,q.y]);o.rk=rack.n;o.bt=Math.round(bandT);return o;}
 function applyPlayer(d){if(!d)return;p.x=d.x;p.y=d.inside?GROUND:d.y;p.hp=d.hp;p.ins=d.ins;p.food=d.food;p.temp=d.temp;p.face=d.face;p.inside=!!d.inside;p.up=!!d.up;p.lit=!!d.lit;
-  inv=d.inv.slice(0,5);hn=d.hn.slice(0,5);hl=d.hl.slice(0,5);sel=clamp(d.sel|0,0,4);bag=cp(d.bag);eq=Array.isArray(d.eq)?d.eq.slice(0,5).map(k=>CLOTH[k]!==undefined?k:null):[null,null,null,null,null];while(eq.length<5)eq.push(null);if(d.st){stats.kills=d.st.kills||{};stats.got=d.st.got||{};stats.used=d.st.used||{};stats.t=+d.st.t||0;}if(p.hp<=0)p.hp=1;p.st='idle';p.t=0;p.vx=0;p.vy=0;}
+  inv=d.inv.slice(0,5);hn=d.hn.slice(0,5);hl=d.hl.slice(0,5);sel=clamp(d.sel|0,0,4);bag=cp(d.bag);eq=Array.isArray(d.eq)?d.eq.slice(0,5).map((k,i)=>CLOTH[k]===i||(GEARI[k]&&i>=3)?k:null):[null,null,null,null,null];while(eq.length<5)eq.push(null);if(d.st){stats.kills=d.st.kills||{};stats.got=d.st.got||{};stats.used=d.st.used||{};stats.t=+d.st.t||0;}if(p.hp<=0)p.hp=1;p.st='idle';p.t=0;p.vx=0;p.vy=0;}
 function restore(o){if(!o||o.v!==1||(o.mode!=='game'&&o.mode!=='editor'))return false;restoring=true;
   try{startMode(o.mode,o.seed|0);T.tod=+o.tod||0;if(o.mode==='game'){Object.assign(veh,o.veh,{v:0});veh.up={};(Array.isArray(o.veh.up)?o.veh.up:[]).forEach(k=>{if(UPG[k])veh.up[k]=1;});if(Array.isArray(o.veh.cp))o.veh.cp.forEach((a,i)=>{if(CPS[i]&&Array.isArray(a)){CPS[i].gate=clamp(+a[0]||0,0,1);CPS[i].on=CPS[i].gate>0;CPS[i].done=!!a[1];}});vinv=cp(o.vinv);o.tr.forEach((h,i)=>{if(trees[i]){trees[i].hp=h;trees[i].dead=h<=0;}});
       items=o.it.map(a=>({x:a[0],y:a[1],it:a[2],n:a[3]}));coals=o.co.map(a=>({x:a[0],y:a[1]}));placed=o.pt.map(a=>({x:a[0],y:a[1],lit:!!a[2],life:a[3]}));
@@ -1175,7 +1177,7 @@ function stepPlayer(dt){
   {const lowC=!p.inside&&p.y>(p.clb?GROUND-6:GROUND+3)&&p.x>=FX&&p.x<=CEND,top=CAVE&&(inTrap(p.x)||(CAVE.ent&&p.x<FX+CAVE.ent))?GROUND-4:caveCeil(p.x)+23;
    if(!p.clb&&lowC&&I.jumpHeld&&!p.onGround&&p.vy>-60&&p.st==='idle'&&!p.tired&&p.sta>.02)p.clb=true;
    if(p.clb&&(!I.jumpHeld||!lowC||p.tired||p.st!=='idle'||(p.onGround&&p.vy>=0&&!I.jumpHeld)))p.clb=false;
-   if(p.clb){const mvg=Math.abs(I.y)>.3||Math.abs(I.x)>.3;p.sta=Math.max(0,p.sta-dt/T.climbTime*(eq[4]==='spikes'?.5:1)*(mvg?1:.35));p.staW=.8;if(p.sta<=0){p.tired=true;pollInput.spr=false;p.clb=false;}
+   if(p.clb){const mvg=Math.abs(I.y)>.3||Math.abs(I.x)>.3;p.sta=Math.max(0,p.sta-dt/T.climbTime*(eq.includes('spikes')?.5:1)*(mvg?1:.35));p.staW=.8;if(p.sta<=0){p.tired=true;pollInput.spr=false;p.clb=false;}
      const fl=lowY(p.x);p.vx=Math.abs(I.x)>.3?I.x*T.climbSpeed*.7:0;p.vy=I.y<-.3&&p.y>top?I.y*T.climbSpeed:I.y>.3&&p.y<fl?I.y*T.climbSpeed:0;if(p.y<top)p.y=top;p.onGround=false;if(mvg)p.ph+=dt*9;if(Math.abs(I.x)>.3)p.face=sgn(I.x);
      if(mvg&&Math.random()<dt*6)parts.push({x:p.x+(Math.random()-.5)*6,y:p.y-14,vx:(Math.random()-.5)*10,vy:10,g:200,life:.4,col:'#3a4452'});}}
   // Haengen am Kletterhaken: Springen loslassen neben einem Haken, Ausdauer kommt zurueck. Springen halten klettert weiter, seitwaerts laesst los
@@ -1241,8 +1243,8 @@ function drawPlayerBody0(){
   if(p.inv>0&&p.st!=='dead'&&Math.floor(time*22)%2)return;
   const OF=PAL||OUTFITS[LOOK.fit],fem=FEMD!==null?FEMD:LOOK.fem,pants2='#12161c',skin='#c8c2b8';let coat=OF[0],coat2=OF[1],pants=OF[2],hood=OF[3];
   // Ausruestung sieht man an der Figur: Mantel, Hose und Kapuze faerben um, Stiefel, Handschuhe, Spikes und Rucksack kommen dazu
-  const W=ME?{hood:eq[0]==='hood'||eq[0]==='fhood',coat:eq[1]==='coat'||eq[1]==='fcoat',gloves:eq[2]==='gloves'||eq[2]==='fmitts',trousers:eq[3]==='trousers'||eq[3]==='ftrousers',boots:eq[4]==='boots'||eq[4]==='fboots',spikes:eq[4]==='spikes',pack:bag.length>=10,fur:eq[1]==='fcoat',fhood:eq[0]==='fhood'}:{};
-  if(W.coat){coat=W.fur?'#6b4f36':'#5a4636';coat2=W.fur?'#4a3828':'#3b2e25';}if(W.trousers)pants=eq[3]==='ftrousers'?'#5a4636':'#4a4238';if(W.hood)hood=W.fhood?'#75593e':'#66533f';
+  const W=ME?{hood:eq[0]==='hood'||eq[0]==='fhood',coat:eq[1]==='coat'||eq[1]==='fcoat',gloves:eq[1]==='coat'||eq[1]==='fcoat',trousers:eq[2]==='trousers'||eq[2]==='ftrousers',boots:eq[2]==='trousers'||eq[2]==='ftrousers',spikes:eq[3]==='spikes'||eq[4]==='spikes',pack:bag.length>=10,fur:eq[1]==='fcoat',fhood:eq[0]==='fhood'}:{};
+  if(W.coat){coat=W.fur?'#6b4f36':'#5a4636';coat2=W.fur?'#4a3828':'#3b2e25';}if(W.trousers)pants=eq[2]==='ftrousers'?'#5a4636':'#4a4238';if(W.hood)hood=W.fhood?'#75593e':'#66533f';
   if(p.st==='dead'){const s=Math.min(1,p.t/.3);
     ln(ctx,x-5,y-1-(1-s)*8,x+5,y-1,4,coat);ctx.fillStyle=skin;ctx.fillRect(Math.round(x-f*7)-1,Math.round(y-3),3,3);
     ln(ctx,x+f*4,y-1,x+f*15,y-1,1,'#9aa7b4');return;}
@@ -1290,7 +1292,8 @@ function drawPlayerBody0(){
   }
   const kx=Math.round(nx+f*.5+(atk?f*e:0)),ky=Math.round(ny-3);
   ctx.fillStyle=hood;ctx.fillRect(kx-2,ky-2,5,5);
-  if(W.hood){ctx.fillStyle=hood;ctx.fillRect(kx-3,ky-3,7,6);ctx.fillStyle='#d9d3c8';ctx.fillRect(f>0?kx-1:kx,ky-3,3,1);ctx.fillRect(f>0?kx+2:kx-2,ky-2,1,4);if(W.fhood){ctx.fillRect(kx-3,ky-3,7,1);ctx.fillRect(f>0?kx-3:kx+3,ky-2,1,5);}}
+  // Kapuze: schmal, liegt am Kopf an. Eine Reihe oben, ein Streifen hinten, heller Rand an der Gesichtsoeffnung
+  if(W.hood){const bx=f>0?kx-3:kx+3,fx=f>0?kx+2:kx-2;ctx.fillStyle=hood;ctx.fillRect(kx-2,ky-3,5,1);ctx.fillRect(bx,ky-2,1,5);ctx.fillRect(f>0?kx-2:kx+2,ky+3,1,1);ctx.fillStyle=W.fhood?'#e8e1d4':'#d9d3c8';ctx.fillRect(fx,ky-2,1,4);if(W.fhood){ctx.fillRect(kx-2,ky-3,5,1);ctx.fillRect(bx,ky-1,1,3);}}
   if(fem&&!p.back){ctx.fillStyle='#8a7a6c';ctx.fillRect(f>0?kx-3:kx+3,ky+1,1,4);ctx.fillRect(f>0?kx-2:kx+2,ky+3,1,3);}
   if(!p.back){ctx.fillStyle=skin;ctx.fillRect(f>0?kx:kx-1,ky,2,2);}
   // Atem dampft in der Kaelte, beim Laufen haeufiger
@@ -1441,7 +1444,7 @@ function stepDeer(dt){if(MODE!=='game'){deer=[];return;}
     else if(d.st==='flee'){const sp=d.hp<3?78:105;d.x=clamp(d.x+d.face*sp*dt,30,WORLD-30);d.ph+=dt*16;d.ft=(d.ft||3)-dt;if(d.ft<=0){d.st='graze';d.t=0;}}
     if(ad>W*1.6)d.gone=true;}
   deer=deer.filter(d=>!d.gone);}
-function hitDeer(d,dmg,by){d.hp-=dmg;d.flash=.08;burst(d.x,GROUND-8,8,'#857667',80,260,.5);if(d.hp<=0){d.gone=true;dropBP(['fmitts','ftrousers','fhood'],d.x,GROUND-8,.08);if(by){killOut.push([++killId,by,Math.round(d.x),'d',0,0]);}else stats.kills.d=(stats.kills.d||0)+1;burst(d.x,GROUND-6,14,'#6a5d52',70,200,.6);
+function hitDeer(d,dmg,by){d.hp-=dmg;d.flash=.08;burst(d.x,GROUND-8,8,'#857667',80,260,.5);if(d.hp<=0){d.gone=true;dropBP(['ftrousers','fhood'],d.x,GROUND-8,.08);if(by){killOut.push([++killId,by,Math.round(d.x),'d',0,0]);}else stats.kills.d=(stats.kills.d||0)+1;burst(d.x,GROUND-6,14,'#6a5d52',70,200,.6);
     for(let i=0;i<(d.k<1?1:2);i++)drops.push({id:++WID,x:d.x+(Math.random()-.5)*8,y:GROUND-6,vx:(Math.random()-.5)*60,vy:-40-Math.random()*40,it:'meat',t:0});}
   else{const hx=by&&peers[by]?peers[by].x:p.x;d.st='flee';d.face=sgn(d.x-hx)||1;d.t=0;d.ft=.8+Math.random()*1.4;}}
 function drawDeer(){for(const d of deer){const f=d.face,S=d.k,G=GROUND,run=d.st==='flee',walk=run||Math.floor(d.t/3)%3===1,head=!run&&Math.floor(d.t/3)%3===0,hop=run?Math.abs(Math.sin(d.ph))*3:0,x=Math.round(d.x),y=G-Math.round(hop);
@@ -2266,12 +2269,12 @@ const ICON={fhood:'<svg viewBox="0 0 10 10"><path d="M3 1h4v1H3zM2 2h6v6H2z" fil
   torch:l=>'<svg viewBox="0 0 10 10"><path d="M5 5h1v5H5z" fill="#6f6a62"/><path d="M4 4h3v2H4z" fill="#3a3430"/>'+(l?'<path d="M5 0h1v1H5zM4 1h2v1H4zM4 2h3v2H4z" fill="#ff9a3d"/><path d="M5 2h1v2H5z" fill="#fff1c2"/>':'')+'</svg>'};
 const icoOf=(it,l)=>it==='sword'?ICON.sword:it==='torch'?ICON.torch(l):ICON[it]||'<svg viewBox="0 0 10 10"></svg>';
 const invEl=document.getElementById('inv'),keysEl=document.getElementById('keys');let invKey='';
-const EQ=['Head','Chest','Gloves','Legs','Feet'];
+const EQ=['Head','Body','Legs','Gear','Gear'];
 function invUpdate(){const key=vopen?JSON.stringify([bag,uiOther,inv,hn,sel,ua,ur,uc,ccur,mode,copen,uiHeld,hl.map(v=>Math.ceil(v/20)),eq,RECIPES.length,ctab]):'';
   barEl.classList.toggle('dim',vopen&&!(ua==='c'&&ur===0));if(key===invKey)return;invKey=key;invEl.classList.toggle('on',vopen);keysEl.classList.toggle('on',vopen);if(!vopen)return;
   const slot=(q,on,lab)=>'<button type="button" class="sl'+(on?' on':'')+'"'+(lab?' aria-label="'+lab+'"':'')+'>'+(on&&uiHeld?'<span class="hold">'+icoOf(uiHeld.it,false)+(uiHeld.n>1?'<b>'+uiHeld.n+'</b>':'')+'</span>':'')+(q?icoOf(q.it,false)+(q.n>1||STACK[q.it]?'<b>'+q.n+'</b>':''):(lab?'<i>'+lab[0]+'</i>':''))+'</button>';
   const c=curSlot(),cur=c&&c[0]!=='eq'?SL.get(c[0],c[1]):null;
-  const sh=uiHeld||cur;let info=ua==='k'?'':c&&c[0]==='eq'?EQ[c[1]]+'\n'+(eq[c[1]]?itemInfo(eq[c[1]]):'Nothing equipped. Clothing goes here: pick it up and press the take button on this slot, or quick move it.'):sh?itemInfo(sh.it,sh.life)+(sh.n>1?'\nAmount '+sh.n:'')+(sh.it==='bandage'||sh.it==='meat'||sh.it==='ration'?'\nHere: '+(mode==='pad'?'R1':'Q')+' uses it.':''):'Empty slot';
+  const sh=uiHeld||cur;let info=ua==='k'?'':c&&c[0]==='eq'?EQ[c[1]]+'\n'+(eq[c[1]]?itemInfo(eq[c[1]]):c[1]>=3?'Gear slot. Climbing spikes and other gear go here: quick move them from your bag.':'Nothing equipped. Clothing goes here: pick it up and press the take button on this slot, or quick move it.'):sh?itemInfo(sh.it,sh.life)+(sh.n>1?'\nAmount '+sh.n:'')+(sh.it==='bandage'||sh.it==='meat'||sh.it==='ration'?'\nHere: '+(mode==='pad'?'R1':'Q')+' uses it.':''):'Empty slot';
   let L='';
   if(copen){const TB=tabsOf(),cr=RL()[ccur]||RECIPES[0];L+='<div class="list"><div class="hd">'+(termOpen?'Terminal · vehicle upgrades':'Workbench')+'</div>';
     // Beschreibung des gewaehlten Rezepts oben, fehlende Rohstoffe rot
