@@ -10,8 +10,8 @@ HTML = ROOT / 'index.html'
 SKIP = re.compile(r'^(co-authored-by|claude-session|version v\d+\.\d+)', re.I)
 
 def vlabel(n):
-    # commit count -> label: 1..99 = v0.NN, 100 = v1.00, 101 = v1.01 ...
-    return 'v%d.%02d' % (n // 100, n % 100)
+    # commit count -> label v0.N (v0.99, v0.100, v0.101 ...). The leading 0 stays: 1 is the shipped version (Sascha)
+    return 'v0.%d' % n
 
 def parse(body):
     lines = [l.strip() for l in body.strip().split('\n')]
