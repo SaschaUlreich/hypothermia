@@ -7,7 +7,11 @@ release being committed already appears in its own log."""
 import json, re, subprocess, sys, pathlib, datetime
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HTML = ROOT / 'index.html'
-SKIP = re.compile(r'^(co-authored-by|claude-session|version v0\.\d+)', re.I)
+SKIP = re.compile(r'^(co-authored-by|claude-session|version v\d+\.\d+)', re.I)
+
+def vlabel(n):
+    # commit count -> label: 1..99 = v0.NN, 100 = v1.00, 101 = v1.01 ...
+    return 'v%d.%02d' % (n // 100, n % 100)
 
 def parse(body):
     lines = [l.strip() for l in body.strip().split('\n')]
@@ -23,10 +27,10 @@ for chunk in raw.split('\x01'):
         continue
     date, body = chunk.lstrip('\n').split('\x00', 1)
     title, items = parse(body)
-    entries.append({'v': 'v0.%d' % (len(entries) + 1), 'd': date.strip(), 't': title, 'l': items})
+    entries.append({'v': vlabel(len(entries) + 1), 'd': date.strip(), 't': title, 'l': items})
 if len(sys.argv) > 1:
     title, items = parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf8'))
-    entries.append({'v': 'v0.%d' % (len(entries) + 1), 'd': datetime.date.today().isoformat(), 't': title, 'l': items})
+    entries.append({'v': vlabel(len(entries) + 1), 'd': datetime.date.today().isoformat(), 't': title, 'l': items})
 entries.reverse()
 js = '/*DEVLOG*/const DEVLOG=' + json.dumps(entries, ensure_ascii=False, separators=(',', ':')) + ';/*/DEVLOG*/'
 s = HTML.read_text(encoding='utf8')
